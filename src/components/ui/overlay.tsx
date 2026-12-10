@@ -27,7 +27,13 @@ export function Tooltip({ content, children, side = "top" }: { content: React.Re
   );
 }
 
-export const Menu = M.Root;
+// Non-modal by default: a modal dropdown engages react-remove-scroll, which locks <body> (overflow hidden +
+// scrollbar-gap padding). In our sticky top-0 headers that scroll-lock shifted layout and could push an open
+// menu — opened while the page was scrolled down — out of view (the "account menu disappears when scrolled" bug).
+// Non-modal keeps the page scrollable and the menu anchored to its trigger; outside-click still closes it.
+export function Menu({ modal = false, ...props }: React.ComponentProps<typeof M.Root>) {
+  return <M.Root modal={modal} {...props} />;
+}
 export const MenuTrigger = M.Trigger;
 export function MenuContent({ className, align = "end", ...props }: React.ComponentProps<typeof M.Content>) {
   return <M.Portal><M.Content align={align} sideOffset={4} collisionPadding={16} className={cn(panel, "min-w-48 p-1", className)} {...props} /></M.Portal>;

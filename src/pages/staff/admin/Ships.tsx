@@ -63,7 +63,7 @@ export function ShipsPage() {
 
   return (
     <div>
-      <PageHeader title="Ships" context="Each ship’s cabins, entertainment and restaurants. Structure locks once a trip is scheduled on the ship." actions={<Button variant="primary" onClick={() => setCreating(true)}><Plus aria-hidden />New ship</Button>} />
+      <PageHeader title="Ships" context="Each ship’s cabins, entertainment and restaurants. Lock a ship’s layout when it’s final. Only locked ships can be scheduled in the trip planner, and a locked structure is read only." actions={<Button variant="primary" onClick={() => setCreating(true)}><Plus aria-hidden />New ship</Button>} />
       {db.ships.length === 0 ? <EmptyState title="No ships yet" body="Create a ship from the standard layout, then adjust its cabins, entertainment and restaurants." action={<Button size="sm" variant="primary" onClick={() => setCreating(true)}>New ship</Button>} /> : (
       <TableFrame>
         <Table>
@@ -72,6 +72,7 @@ export function ShipsPage() {
             {db.ships.map((s) => {
               const rooms = db.staterooms.filter((r) => r.shipId === s.shipId);
               const by = shipLockedBy(s.shipId);
+              const locked = isShipLocked(s.shipId);
               return (
                 <Tr key={s.shipId} className="cursor-pointer" onClick={() => nav(`/staff/ships/${s.shipId}`)}>
                   <Td><RowAction to={`/staff/ships/${s.shipId}`}>{s.shipName}</RowAction></Td>
@@ -79,8 +80,8 @@ export function ShipsPage() {
                   <Td align="right">{new Set(rooms.map((r) => r.deckNumber)).size}</Td>
                   <Td align="right">{db.entertainmentUnits.filter((u) => u.shipId === s.shipId).length}</Td>
                   <Td align="right">{db.restaurants.filter((r) => r.shipId === s.shipId).length}</Td>
-                  <Td>{by.length ? <><span className="inline-flex items-center gap-1.5 text-sm whitespace-nowrap text-ink-2" title={by.map((t) => t.tripName).join(", ")}><Lock className="size-3.5" aria-hidden />Locked by {by.length === 1 ? by[0].tripName : `${by.length} trips`}</span></> : <span className="inline-flex items-center gap-1.5 text-sm text-success"><Unlock className="size-3.5" aria-hidden />Editable</span>}</Td>
-                  <Td align="right"><Button asChild size="sm" variant="ghost"><Link to={`/staff/ships/${s.shipId}`} onClick={(e) => e.stopPropagation()}>{by.length ? "View" : "Edit"}<ArrowRight aria-hidden /></Link></Button></Td>
+                  <Td>{locked ? <span className="inline-flex items-center gap-1.5 text-sm whitespace-nowrap text-ink-2" title={by.map((t) => t.tripName).join(", ")}><Lock className="size-3.5" aria-hidden />Locked{by.length ? `, ${by.length} trip${by.length === 1 ? "" : "s"}` : ""}</span> : <span className="inline-flex items-center gap-1.5 text-sm text-success"><Unlock className="size-3.5" aria-hidden />Editable</span>}</Td>
+                  <Td align="right"><Button asChild size="sm" variant="ghost"><Link to={`/staff/ships/${s.shipId}`} onClick={(e) => e.stopPropagation()}>{locked ? "View" : "Edit"}<ArrowRight aria-hidden /></Link></Button></Td>
                 </Tr>
               );
             })}
@@ -92,7 +93,7 @@ export function ShipsPage() {
       <Dialog open={creating} onOpenChange={(o) => { setCreating(o); if (!o) setTried(false); }}>
         <DialogContent>
           <DialogTitle>New ship</DialogTitle>
-          <DialogDescription>You can change its layout until its first trip is scheduled.</DialogDescription>
+          <DialogDescription>You can change its layout until you lock it.</DialogDescription>
           <form className="mt-5" noValidate onSubmit={(e) => { e.preventDefault(); create(); }}>
             <Field id="ship-name" label="Ship name" error={tried || (name && taken) ? err : undefined}><Input value={name} onChange={(e) => setName(e.target.value)} placeholder="CARE Solstice" autoFocus /></Field>
             <div className="mt-4">
@@ -106,7 +107,7 @@ export function ShipsPage() {
                 </Select>
               </Field>
             </div>
-            <DialogFooter><DialogClose asChild><Button variant="ghost">Cancel</Button></DialogClose><Button type="submit" variant="primary">Create ship</Button></DialogFooter>
+            <DialogFooter><DialogClose asChild><Button variant="ghost">Cancel</Button></DialogClose><Button type="submit" variant="primary" loading={run.pending}>Create ship</Button></DialogFooter>
           </form>
         </DialogContent>
       </Dialog>
@@ -133,15 +134,29 @@ export function ShipBuilderPage() {
     const ok = await run(() => api.del(`/admin/ships/${ship!.shipId}`), `${ship!.shipName} deleted`);
     if (ok) { setConfirmDeleteShip(false); nav("/staff/ships"); }
   }
+  function lockShip() { run(() => api.post(`/admin/ships/${ship!.shipId}/lock`), `${ship!.shipName} locked`); }
+  function unlockShip() { run(() => api.post(`/admin/ships/${ship!.shipId}/unlock`), `${ship!.shipName} unlocked`); }
 
   return (
     <div>
       <PageHeader
         title={ship.shipName}
         context={<span className="inline-flex items-center gap-2">{locked ? <Tag tone="navy">Locked</Tag> : <Tag tone="success">Editable</Tag>}<span>{rooms.length} cabins on {new Set(rooms.map((r) => r.deckNumber)).size} decks</span></span>}
-        actions={<div className="flex gap-2">{!locked ? <Button variant="danger" onClick={() => setConfirmDeleteShip(true)}><Trash2 aria-hidden />Delete ship</Button> : null}<Button asChild variant="ghost"><Link to="/staff/ships">All ships</Link></Button></div>}
+        actions={<div className="flex gap-2">
+          {!locked ? <>
+            {rooms.length > 0 ? <Button variant="primary" onClick={lockShip} loading={run.pending}><Lock aria-hidden />Lock layout</Button> : null}
+            <Button variant="danger" onClick={() => setConfirmDeleteShip(true)}><Trash2 aria-hidden />Delete ship</Button>
+          </> : (by.length === 0 ? <Button variant="secondary" onClick={unlockShip} loading={run.pending}><Unlock aria-hidden />Unlock</Button> : null)}
+          <Button asChild variant="ghost"><Link to="/staff/ships">All ships</Link></Button>
+        </div>}
       />
-      {locked ? <div className="mb-6"><LockedBanner shipName={ship.shipName} tripName={by[0].tripName} more={by.length - 1} onOpenTrip={() => nav(`/staff/trips/${by[0].tripId}`)} /></div> : null}
+      {locked ? <div className="mb-6">
+        {by.length > 0
+          ? <LockedBanner shipName={ship.shipName} tripName={by[0].tripName} more={by.length - 1}
+              openLabel={by.length > 1 ? "View trips" : "Open trip"}
+              onOpenTrip={() => nav(by.length > 1 ? `/staff/trips?ship=${ship.shipId}` : `/staff/trips/${by[0].tripId}`)} />
+          : <div className="flex items-center gap-3 rounded-md border border-rule bg-paper-2 px-4 py-3"><Lock className="size-4 shrink-0 text-ink-2" aria-hidden /><p className="flex-1 text-base text-ink">{ship.shipName}'s layout is locked, so cabins, entertainment units and restaurants are read only. It has no trips yet, so unlock it to edit the layout, or schedule a trip from the trip planner.</p></div>}
+      </div> : null}
       <Tabs value={tab} onValueChange={(v) => setParams({ tab: v }, { replace: true })}>
         <TabsList>
           <TabsTrigger value="cabins">Cabins <span className="text-sm text-muted tabular-nums">{rooms.length}</span></TabsTrigger>
@@ -158,7 +173,7 @@ export function ShipBuilderPage() {
           <DialogTitle>Delete {ship.shipName}?</DialogTitle>
           <DialogDescription>This removes the ship and all of its cabins, entertainment units and restaurants. It has no trips, so nothing is booked against it. This cannot be undone.</DialogDescription>
           <DialogFooter><DialogClose asChild><Button variant="ghost">Keep it</Button></DialogClose>
-            <Button variant="danger-solid" onClick={removeShip}>Delete ship</Button>
+            <Button variant="danger-solid" onClick={removeShip} loading={run.pending}>Delete ship</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -177,11 +192,14 @@ function CabinsTab({ shipId, locked }: { shipId: number; locked: boolean }) {
   const onDeck = rooms.filter((r) => r.deckNumber === current);
   const cabins: DeckCabin[] = onDeck.map((room) => ({ room, status: "available", note: locked ? "Read only while the ship is locked" : "Select to edit this cabin" }));
 
-  if (rooms.length === 0) {
-    return <EmptyState title="This ship has no cabins yet" body="Add cabins one at a time, or delete the ship and create it again from the standard layout." action={!locked ? <Button size="sm" variant="primary" onClick={() => setEditing("new")}><Plus aria-hidden />Add cabin</Button> : undefined} />;
-  }
+  // The CabinDrawer stays mounted below in every case: the empty state's "Add cabin" sets editing="new",
+  // so the drawer must exist to open (fixes the dead empty-state button on a ship built without a layout).
   return (
     <div>
+      {rooms.length === 0 ? (
+        <EmptyState title="This ship has no cabins yet" body="Add cabins one at a time, or delete the ship and create it again from the standard layout." action={!locked ? <Button size="sm" variant="primary" onClick={() => setEditing("new")}><Plus aria-hidden />Add cabin</Button> : undefined} />
+      ) : (
+      <>
       <div className="mb-4 flex items-center justify-between gap-4">
         <div role="tablist" aria-label="Deck" className="flex gap-1 rounded-sm bg-paper-2 p-1">
           {decks.map((d) => (
@@ -194,7 +212,7 @@ function CabinsTab({ shipId, locked }: { shipId: number; locked: boolean }) {
         {!locked ? <Button variant="secondary" onClick={() => setEditing("new")}><Plus aria-hidden />Add cabin</Button> : null}
       </div>
       <div className="rounded-md border border-rule bg-surface p-6">
-        <DeckMap cabins={cabins} selectable={false} onToggle={locked ? undefined : (id) => setEditing(db.staterooms.find((s) => s.stateroomId === id) ?? null)}
+        <DeckMap cabins={cabins} selectable={false} pricing={false} onToggle={locked ? undefined : (id) => setEditing(db.staterooms.find((s) => s.stateroomId === id) ?? null)}
           title={<p className="text-md font-medium text-ink">Deck {current}{!locked ? <span className="ml-2 text-sm font-normal text-muted">Select a cabin to edit it</span> : null}</p>} />
       </div>
       <h2 className="mt-8 mb-3 text-md font-medium text-ink">Deck {current} by type and location</h2>
@@ -212,6 +230,8 @@ function CabinsTab({ shipId, locked }: { shipId: number; locked: boolean }) {
           </TBody>
         </Table>
       </TableFrame>
+      </>
+      )}
       <CabinDrawer shipId={shipId} target={editing} defaultDeck={current ?? 7} onClose={() => setEditing(null)} onDeck={setDeck} />
     </div>
   );
@@ -281,7 +301,7 @@ function CabinDrawer({ shipId, target, defaultDeck, onClose, onDeck }: { shipId:
         </SheetBody>
         <SheetFooter className="justify-between">
           {room ? <Button variant="danger" onClick={() => setConfirmDelete(true)}><Trash2 aria-hidden />Remove cabin</Button> : <span />}
-          <div className="flex gap-2"><SheetClose asChild><Button variant="ghost">Cancel</Button></SheetClose><Button type="submit" form="cabin-form" variant="primary">{isNew ? "Add cabin" : "Save cabin"}</Button></div>
+          <div className="flex gap-2"><SheetClose asChild><Button variant="ghost">Cancel</Button></SheetClose><Button type="submit" form="cabin-form" variant="primary" loading={run.pending}>{isNew ? "Add cabin" : "Save cabin"}</Button></div>
         </SheetFooter>
       </SheetContent>
       <Dialog open={confirmDelete} onOpenChange={setConfirmDelete}>
@@ -289,7 +309,7 @@ function CabinDrawer({ shipId, target, defaultDeck, onClose, onDeck }: { shipId:
           <DialogTitle>Remove cabin {room?.cabinNumber}?</DialogTitle>
           <DialogDescription>This cabin is removed from the ship. This cannot be undone.</DialogDescription>
           <DialogFooter><DialogClose asChild><Button variant="ghost">Keep it</Button></DialogClose>
-            <Button variant="danger-solid" onClick={remove}>Remove cabin</Button>
+            <Button variant="danger-solid" onClick={remove} loading={run.pending}>Remove cabin</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -371,7 +391,7 @@ function UnitsTab({ shipId, locked }: { shipId: number; locked: boolean }) {
               </Select>
             </Field>
             <Field id="u-floor" label="Floor" error={tried ? floorErr : undefined}><Input inputMode="numeric" value={floor} onChange={(e) => setFloor(e.target.value)} className="tabular-nums" /></Field>
-            <Button type="submit" variant="secondary"><Plus aria-hidden />Add unit</Button>
+            <Button type="submit" variant="secondary" loading={run.pending}><Plus aria-hidden />Add unit</Button>
             <p className="text-sm text-muted">The unit number counts up for each activity, so a second theater becomes unit 2.</p>
           </form>
         )}
@@ -381,7 +401,7 @@ function UnitsTab({ shipId, locked }: { shipId: number; locked: boolean }) {
           <DialogTitle>Remove {confirmEnt?.entertainmentName} unit {confirmRemove?.unitSeq}?</DialogTitle>
           <DialogDescription>This unit is removed from the ship’s floors. This cannot be undone.</DialogDescription>
           <DialogFooter><DialogClose asChild><Button variant="ghost">Keep it</Button></DialogClose>
-            <Button variant="danger-solid" onClick={removeUnit}>Remove unit</Button>
+            <Button variant="danger-solid" onClick={removeUnit} loading={run.pending}>Remove unit</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -480,7 +500,7 @@ function RestaurantDrawer({ shipId, target, onClose }: { shipId: number; target:
         </SheetBody>
         <SheetFooter className="justify-between">
           {r ? <Button variant="danger" onClick={() => setConfirmDelete(true)}><Trash2 aria-hidden />Remove</Button> : <span />}
-          <div className="flex gap-2"><SheetClose asChild><Button variant="ghost">Cancel</Button></SheetClose><Button type="submit" form="rest-form" variant="primary">{r ? "Save venue" : "Add venue"}</Button></div>
+          <div className="flex gap-2"><SheetClose asChild><Button variant="ghost">Cancel</Button></SheetClose><Button type="submit" form="rest-form" variant="primary" loading={run.pending}>{r ? "Save venue" : "Add venue"}</Button></div>
         </SheetFooter>
       </SheetContent>
       <Dialog open={confirmDelete} onOpenChange={setConfirmDelete}>
@@ -488,7 +508,7 @@ function RestaurantDrawer({ shipId, target, onClose }: { shipId: number; target:
           <DialogTitle>Remove {r?.restaurantName}?</DialogTitle>
           <DialogDescription>This venue is removed from the ship. This cannot be undone.</DialogDescription>
           <DialogFooter><DialogClose asChild><Button variant="ghost">Keep it</Button></DialogClose>
-            <Button variant="danger-solid" onClick={remove}>Remove venue</Button>
+            <Button variant="danger-solid" onClick={remove} loading={run.pending}>Remove venue</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

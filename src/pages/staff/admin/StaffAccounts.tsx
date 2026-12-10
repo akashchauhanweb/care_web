@@ -228,7 +228,7 @@ function StaffDrawer({ id, onClose, selfId }: { id: number | "new" | null; onClo
         </SheetBody>
         <SheetFooter>
           <SheetClose asChild><Button variant="ghost">Cancel</Button></SheetClose>
-          <Button type="submit" form="staff-form" variant="primary">{isNew ? "Create account" : "Save account"}</Button>
+          <Button type="submit" form="staff-form" variant="primary" loading={run.pending}>{isNew ? "Create account" : "Save account"}</Button>
         </SheetFooter>
       </SheetContent>
     </Sheet>

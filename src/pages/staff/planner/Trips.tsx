@@ -132,7 +132,7 @@ function DeleteTripDialog({ tripId, onClose }: { tripId: number | null; onClose:
         <DialogDescription>
           This removes the trip, its itinerary and its cabin pricing. {st.priced > 0 ? `Its ${st.priced} priced ${st.priced === 1 ? "cabin is" : "cabins are"} released. ` : ""}This cannot be undone.
         </DialogDescription>
-        <DialogFooter><DialogClose asChild><Button variant="ghost">Keep trip</Button></DialogClose><Button variant="danger-solid" onClick={remove}>Delete trip</Button></DialogFooter>
+        <DialogFooter><DialogClose asChild><Button variant="ghost">Keep trip</Button></DialogClose><Button variant="danger-solid" onClick={remove} loading={run.pending}>Delete trip</Button></DialogFooter>
       </DialogContent>
     </Dialog>
   );

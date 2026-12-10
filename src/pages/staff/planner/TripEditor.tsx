@@ -119,7 +119,8 @@ function TripEditor() {
     if (ok) nav(isNew ? `/staff/pricing?trip=${id}` : "/staff/trips");
   }
 
-  const willLock = shipId && !isShipLocked(Number(shipId));
+  // Only a ship whose layout is locked can host a trip (U8).
+  const lockedShips = db.ships.filter((s) => isShipLocked(s.shipId));
 
   return (
     <div>
@@ -128,7 +129,7 @@ function TripEditor() {
         context={trip ? <span className="inline-flex items-center gap-2"><Tag tone={STATUS_TONE[trip.status]}>{statusLabel(trip.status)}</Tag>{st!.booked} cabins booked, {st!.priced} priced</span> : "Name it, pick a ship, then add the port calls in order."}
         actions={<>
           <Button asChild variant="ghost"><Link to="/staff/trips">Cancel</Link></Button>
-          {!readOnly ? <Button variant="primary" onClick={() => save()}>{isNew ? "Create draft" : "Save itinerary"}</Button> : null}
+          {!readOnly ? <Button variant="primary" loading={run.pending} onClick={() => save()}>{isNew ? "Create draft" : "Save itinerary"}</Button> : null}
         </>}
       />
       {tried ? <div className="mb-6"><ErrorSummary errors={errors} /></div> : null}
@@ -138,10 +139,10 @@ function TripEditor() {
           <section className="rounded-md border border-rule bg-surface px-6 pt-6 pb-2">
             <div className="grid grid-cols-2 gap-x-4">
               <Field id="trip-name" label="Trip name" error={tried && !name.trim() ? "Enter a trip name." : undefined}><Input value={name} onChange={(e) => setName(e.target.value)} disabled={readOnly} placeholder="Caribbean Loop" /></Field>
-              <Field id="trip-ship" label="Ship" helper={!isNew ? "The ship is fixed once the trip exists" : willLock ? "Scheduling this trip locks the ship’s layout" : undefined} error={tried && !shipId ? "Choose a ship." : overlap ?? undefined}>
+              <Field id="trip-ship" label="Ship" helper={!isNew ? "The ship is fixed once the trip exists" : "Only ships with a locked layout can host a trip"} error={tried && !shipId ? "Choose a ship." : overlap ?? undefined}>
                 <Select value={shipId} onValueChange={setShipId} disabled={!isNew || readOnly}>
                   <SelectTrigger id="trip-ship"><SelectValue placeholder="Choose a ship" /></SelectTrigger>
-                  <SelectContent>{db.ships.map((s) => <SelectItem key={s.shipId} value={String(s.shipId)}>{s.shipName}{isShipLocked(s.shipId) ? "" : ", layout not locked yet"}</SelectItem>)}</SelectContent>
+                  <SelectContent>{lockedShips.length ? lockedShips.map((s) => <SelectItem key={s.shipId} value={String(s.shipId)}>{s.shipName}</SelectItem>) : <div className="px-2 py-1.5 text-sm text-muted">No locked ships yet. Lock a ship’s layout in Ships first.</div>}</SelectContent>
                 </Select>
               </Field>
             </div>

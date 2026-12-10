@@ -161,7 +161,7 @@ function PricingFor({ tripId, trips, onTrip }: { tripId: number; trips: typeof d
               <form noValidate className="mt-4 flex flex-col gap-2" onSubmit={(e) => { e.preventDefault(); apply(); }}>
                 <Field id="pr-price" label="Price per night" helper="For the whole cabin" error={tried ? priceErr : undefined}><InputAddon before="$" inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} disabled={!sel.length} /></Field>
                 <Field id="pr-extra" label="Surcharge per guest" optional helper="Per guest aged 5+, per night" error={extraErr}><InputAddon before="$" inputMode="decimal" value={extra} onChange={(e) => setExtra(e.target.value)} disabled={!sel.length} /></Field>
-                <Button type="submit" variant="primary" disabled={!sel.length}>Price {sel.length || ""} cabin{sel.length === 1 ? "" : "s"}</Button>
+                <Button type="submit" variant="primary" disabled={!sel.length} loading={run.pending}>Price {sel.length || ""} cabin{sel.length === 1 ? "" : "s"}</Button>
                 {selPriced.length ? <Button type="button" variant="danger" onClick={() => setConfirmStop(true)}>Stop offering {selPriced.length}</Button> : null}
               </form>
             </section>
@@ -180,7 +180,7 @@ function PricingFor({ tripId, trips, onTrip }: { tripId: number; trips: typeof d
         <DialogContent>
           <DialogTitle>Stop offering {selPriced.length} cabin{selPriced.length === 1 ? "" : "s"}?</DialogTitle>
           <DialogDescription>These cabins are removed from this trip’s price list and can no longer be booked. This cannot be undone, but you can price them again.</DialogDescription>
-          <DialogFooter><DialogClose asChild><Button variant="ghost">Keep them</Button></DialogClose><Button variant="danger-solid" onClick={doStopOffering}>Stop offering</Button></DialogFooter>
+          <DialogFooter><DialogClose asChild><Button variant="ghost">Keep them</Button></DialogClose><Button variant="danger-solid" loading={run.pending} onClick={doStopOffering}>Stop offering</Button></DialogFooter>
         </DialogContent>
       </Dialog>
     </div>

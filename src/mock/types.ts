@@ -12,7 +12,7 @@ export type Gender = "MALE" | "FEMALE" | "OTHER";
 export type TripStatus = "DRAFT" | "ON_SALE" | "DEPARTED" | "COMPLETED" | "CANCELLED"; // UI assumption
 export type RecordStatus = "ACTIVE" | "CANCELLED"; // UI assumption
 
-export interface Ship { shipId: number; shipName: string }
+export interface Ship { shipId: number; shipName: string; isLocked: boolean }
 export interface Port {
   portId: number; portName: string; streetAddress: string; city: string; state?: string; country: string;
   postalCode?: string; nearestAirportName: string; numParkingSpots: number;

@@ -167,7 +167,7 @@ function Members({ groupId }: { groupId: number }) {
         <DialogContent>
           <DialogTitle>Remove {rm?.name} from {g.groupName}?</DialogTitle>
           <DialogDescription>Their passenger record stays. If they are the lead or still in a cabin, reassign the lead or take them out of the cabin first.</DialogDescription>
-          <DialogFooter><DialogClose asChild><Button variant="ghost">Keep</Button></DialogClose><Button variant="danger-solid" onClick={() => removing && remove(removing)}>Remove member</Button></DialogFooter>
+          <DialogFooter><DialogClose asChild><Button variant="ghost">Keep</Button></DialogClose><Button variant="danger-solid" loading={run.pending} onClick={() => removing && remove(removing)}>Remove member</Button></DialogFooter>
         </DialogContent>
       </Dialog>
     </div>
@@ -244,14 +244,14 @@ function Cabins({ groupId }: { groupId: number }) {
         <SheetContent size="detail" className="max-w-6xl">
           <SheetHeader><SheetTitle>Book cabins for {g.groupName}</SheetTitle><SheetDescription>Only cabins priced for this trip can be booked. {nights} nights.</SheetDescription></SheetHeader>
           <SheetBody><CabinPicker tripId={tripId} value={picked} onChange={setPicked} groupId={groupId} /></SheetBody>
-          <SheetFooter><SheetClose asChild><Button variant="ghost">Cancel</Button></SheetClose><Button variant="primary" disabled={!picked.length} onClick={book}>Book {picked.length || ""} cabin{picked.length === 1 ? "" : "s"}</Button></SheetFooter>
+          <SheetFooter><SheetClose asChild><Button variant="ghost">Cancel</Button></SheetClose><Button variant="primary" disabled={!picked.length} loading={run.pending} onClick={book}>Book {picked.length || ""} cabin{picked.length === 1 ? "" : "s"}</Button></SheetFooter>
         </SheetContent>
       </Sheet>
       <Dialog open={releasing !== null} onOpenChange={(o) => !o && setReleasing(null)}>
         <DialogContent>
           <DialogTitle>Release cabin {rel?.cabinNumber}?</DialogTitle>
           <DialogDescription>It goes back on sale for this trip and any guests assigned to it lose their cabin. This cannot be undone.</DialogDescription>
-          <DialogFooter><DialogClose asChild><Button variant="ghost">Keep</Button></DialogClose><Button variant="danger-solid" onClick={() => releasing != null && release(releasing)}>Release cabin</Button></DialogFooter>
+          <DialogFooter><DialogClose asChild><Button variant="ghost">Keep</Button></DialogClose><Button variant="danger-solid" loading={run.pending} onClick={() => releasing != null && release(releasing)}>Release cabin</Button></DialogFooter>
         </DialogContent>
       </Dialog>
     </div>
@@ -329,7 +329,7 @@ function Entertainment({ groupId }: { groupId: number }) {
         <DialogContent>
           <DialogTitle>Remove the {rmEnt?.entertainmentName} reservation?</DialogTitle>
           <DialogDescription>Everyone on it is taken off, along with any check-ins. This cannot be undone.</DialogDescription>
-          <DialogFooter><DialogClose asChild><Button variant="ghost">Keep</Button></DialogClose><Button variant="danger-solid" onClick={() => removing != null && removeRes(removing)}>Remove reservation</Button></DialogFooter>
+          <DialogFooter><DialogClose asChild><Button variant="ghost">Keep</Button></DialogClose><Button variant="danger-solid" loading={run.pending} onClick={() => removing != null && removeRes(removing)}>Remove reservation</Button></DialogFooter>
         </DialogContent>
       </Dialog>
     </div>
@@ -445,14 +445,14 @@ function Payments({ groupId }: { groupId: number }) {
             </Field>
           ) : null}
           <Field id="pay-date" label="Date"><Input type="date" value={when} max={TODAY_ISO} onChange={(e) => setWhen(e.target.value)} className="tabular-nums" /></Field>
-          <Button type="submit" variant="primary">{method === "WALLET" && kind === "PAYMENT" ? "Request from wallet" : `Record ${kind === "REFUND" ? "refund" : "payment"}`}</Button>
+          <Button type="submit" variant="primary" loading={run.pending}>{method === "WALLET" && kind === "PAYMENT" ? "Request from wallet" : `Record ${kind === "REFUND" ? "refund" : "payment"}`}</Button>
         </form>
       </aside>
       <Dialog open={voiding !== null} onOpenChange={(o) => !o && setVoiding(null)}>
         <DialogContent>
           <DialogTitle>Void this {vp?.paymentType === "REFUND" ? "refund" : "payment"}?</DialogTitle>
           <DialogDescription>{vp ? `${vp.paymentType === "REFUND" ? "Refund" : "Payment"} of ${money(vp.amountUsd)} by ${titleCase(vp.paymentMethod).toLowerCase()} on ${date(vp.paymentDate)} is removed from the statement. This cannot be undone.` : ""}</DialogDescription>
-          <DialogFooter><DialogClose asChild><Button variant="ghost">Keep</Button></DialogClose><Button variant="danger-solid" onClick={() => voiding != null && voidPayment(voiding)}>Void</Button></DialogFooter>
+          <DialogFooter><DialogClose asChild><Button variant="ghost">Keep</Button></DialogClose><Button variant="danger-solid" loading={run.pending} onClick={() => voiding != null && voidPayment(voiding)}>Void</Button></DialogFooter>
         </DialogContent>
       </Dialog>
       <PaymentGateway open={gateway} amount={cents()} method={method} kind={kind} onApproved={doRecord} onClose={() => setGateway(false)} />
@@ -486,7 +486,7 @@ function DeleteGroupDialog({ group, onClose }: { group: GuestGroup | null; onClo
         </DialogDescription>
         <DialogFooter>
           <DialogClose asChild><Button variant="ghost">Keep group</Button></DialogClose>
-          <Button variant="danger-solid" onClick={del}>Delete group</Button>
+          <Button variant="danger-solid" loading={run.pending} onClick={del}>Delete group</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

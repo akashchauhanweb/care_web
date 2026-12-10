@@ -1,73 +1,112 @@
-# CARE Cruise UI mockup
+# CARE Cruise — Web App
 
-Interactive, high-fidelity UI mockup of the **CARE (Cruise Anytime Recreation Excellence)** booking system for NYU CS-GY-6083 (Part 2). It covers the public site, sign-in, three staff roles and the passenger portal, built in React 19 and Tailwind CSS v4 on mock data shaped like the Part 1 `AK_` schema, so a developer can lift screens and components straight into the real app.
-
-- **Live:** [krishan101.github.io/CARE-Cruise-UI-Mockup](https://krishan101.github.io/CARE-Cruise-UI-Mockup/)
-- **Every screen at a glance:** [screen index](https://krishan101.github.io/CARE-Cruise-UI-Mockup/screen-index.html) (thumbnail, route and account to sign in as)
-
-Status: complete on demo data. The real Part 1 sample rows replace `src/mock/data.ts` when the SQL file arrives.
+React + TypeScript single-page app for the **CARE (Cruise Anytime Recreation
+Excellence)** booking system: the public marketing site, sign-in, the staff app
+(three roles) and the passenger portal. Built with Vite, React Router (hash
+routing), Tailwind CSS v4 and Radix-based UI primitives. It talks to the
+`care_backend` API; a deployed build is served from GitHub Pages with the API on
+AWS and media on CloudFront.
 
 ## Run it
 
-- **No install:** open `dist/index.html` in Chrome, Edge or Safari, with the `media/` folder beside it.
-- **Develop:**
-  ```bash
-  npm install
-  npm run dev      # local dev server
-  npm run build    # rebuilds dist/ and the GitHub Pages copy in docs/
-  ```
+Requires Node and the backend running (`care_backend/run_local.py` on :8000).
 
-Desktop only (1280 to 1920px wide), light mode.
+```bash
+cd care_web
+npm install
+npm run dev      # Vite dev server (reads VITE_API_BASE from .env)
+npm run build    # type-check + vite build → dist/
+```
+
+`.env` sets the API base: `VITE_API_BASE=http://localhost:8000` for local dev;
+a deployed build points it at the API Gateway URL. Desktop, light mode.
 
 ## Demo accounts
 
-Password `care2027` for all of them.
+The sign-in page has a **Demo accounts** panel that one-click-fills the form.
 
-| Account | Role | Sees |
+| Account | Password | Role / notes |
 |---|---|---|
-| `maya.brooks` | Admin | Accounts, catalogs, ships and ship builder, plus everything below |
-| `daniel.ortiz` | Trips and bookings | Trips, itinerary editor, cabin pricing, plus booking screens |
-| `priya.raman` | Bookings only | Booking dashboard, passengers, new booking wizard, groups, check-in |
-| `anika.patel@example.com` | Passenger | Portal with two voyages (trip switcher in the header) |
+| `admin@care.test` | `Admin#12345` | Admin — everything |
+| `yun.agent` | `Admin#123456` | Staff — trips and bookings |
+| `agent1@care.test` | `Agent#123456` | Booking agent — bookings only |
+| `ben.okafor43@example.com` | `19121963` | Passenger — CARE Aurora booking |
+| `marina.delgado0@example.com` | `25091988` | Passenger — first sign-in (must set a password) |
 
-After signing in, the dashed **Mockup: view as** control in the top bar switches roles without signing out. Edits live in memory until you reload.
+## How it's wired
 
-First sign-in and error cases: `sam.whitfield` (password `Temp-2026`) and `chidi.okafor@example.com` (password `14021992`) must set a new password; `jon.amari` is a turned-off account.
+Staff screens read an in-memory store (`src/mock/data.ts`) filled once by
+`GET /snapshot`. Writes go through `useWrite` (`src/app/use-write.ts`): it calls
+the API, reloads the snapshot so every screen re-renders with the server's truth,
+and toasts; it also guards double-submits and exposes `pending` for button
+spinners. The server is authoritative — client-side rule checks (`src/lib/rules.ts`)
+are instant pre-flight only. The passenger portal uses self-scoped `/me/*`
+endpoints instead of the store.
 
-## What's in it
+## Structure
 
-- **Public:** landing page (video hero, pinned voyage route, stateroom cards, deck plan with boarding pass, venue cards, packages, agent form), sign in, forced password change.
-- **Admin:** dashboard, staff accounts, passenger logins, catalogs (ports, stateroom types, entertainment, packages), ships and ship builder.
-- **Trip planner:** trips, itinerary editor, cabin pricing on the deck plan, trip cancellation.
-- **Booking desk:** dashboard, passengers, 9-step booking wizard, group workspace (members, cabins and occupancy, packages, entertainment, payments, statement), check-in.
-- **Passenger portal:** my voyage, cabin, packages and dining, entertainment, statement, profile.
-- **Style guide:** every token, control and state at `#/design-system`.
+```
+src/main.tsx              App entry; mounts <App/>.
+src/app/                  App shell and cross-cutting state:
+  App.tsx                   Routes (hash router): public, /login, /staff/*, /portal/*, /design-system.
+  shells.tsx                StaffShell (sidebar, command menu ⌘K, account menu) and PortalShell (top nav, voyage switcher, notifications bell).
+  session.tsx               Auth/session context (JWT, current user, sign-out).
+  guards.tsx                Route guards by role.
+  data.tsx / use-write.ts   Snapshot load/reload; the write helper (see above).
+  nav.ts                    Sidebar/portal nav definitions and role filtering.
+  portal-trip.tsx           Passenger's voyages + the header trip switcher.
+src/api/                  Typed API clients: client (fetch + bearer token), snapshot, portal,
+                          wallet, insights, audit, auth, payload (camelCase → snake_case for writes).
+src/pages/
+  public/                 LandingPage (video hero, pinned route, staterooms, deck plan, venues,
+                          packages, agent contact form), LoginPage, ForgotPasswordPage,
+                          SetPasswordPage, AuthLayout, landing-data, security-questions.
+  staff/admin/            AdminDashboard, StaffAccounts, PassengerLogins, Catalogs (ports,
+                          stateroom types, entertainment, packages), Ships (list + ship builder,
+                          lock/unlock), Insights, AuditLog.
+  staff/planner/          Trips, TripEditor (itinerary, ship picker — locked ships only), CabinPricing.
+  staff/booking/          BookingPages (desk, passengers, groups list), NewBooking (multi-step
+                          wizard; group name is system-assigned), GroupWorkspace (members, cabins
+                          and occupancy, packages, entertainment, payments, statement).
+  portal/                 PortalPages (my voyage, cabin, packages and dining, entertainment,
+                          statement, wallet, profile).
+  system/                 StatusPages (404/coming-soon), DesignSystemPage (component showcase at /design-system).
+src/components/
+  ui/                     Primitives (Radix, adapted from shadcn/ui): button, dialog, sheet,
+                          select, overlay (menu/popover/tooltip), table, field, input, tabs, etc.
+  domain/                 Route line, deck map, itinerary, bed meter, page header, logo, states.
+  booking/                Payment gateway, wallet-charge dialog, passenger drawer, booking parts.
+  marketing/              Landing pieces: send-hello, boarding folder, expanded/flick cards,
+                          focus reveal, section index, reveal, landing media.
+  insights/               Charts for the Insights page.
+src/lib/                 cn (class merge), format (dates/money/TODAY), derive (computed values),
+                          rules (business rules + role permissions).
+src/mock/                types (mirror the AK_ schema, camelCase), data (the in-memory store,
+                          filled by /snapshot), store (reactive store + mutate).
+src/design-system/       tokens.css (Tailwind @theme), motion.css (dialog/sheet/pop animations).
+public/media/            Hero video and landing photos.
+```
 
 ## Docs
 
 | File | For |
 |---|---|
-| [docs/design.md](docs/design.md) | The design system: tokens, components and states, landing interactions (5.8), screen rules, accessibility, developer notes |
-| [docs/direction.md](docs/direction.md) | Creative direction: character, voice, imagery, motion |
-| [docs/db-assumptions.md](docs/db-assumptions.md) | Columns the UI needs that the schema lacks, rules to enforce, derived values, roles |
-| [docs/plan.md](docs/plan.md) | Original scope, decisions, screen list and flows |
-| [docs/checklist.md](docs/checklist.md) | Build phases and what each delivered |
-| [brand/logo/README.md](brand/logo/README.md) | Logo files and usage |
+| `docs/design.md` | Design system: tokens, components, states, landing interactions, accessibility |
+| `docs/direction.md` | Creative direction: character, voice, imagery, motion |
+| `docs/db-assumptions.md` | Columns the UI needs beyond the schema, rules to enforce, derived values, roles |
+| `docs/plan.md` / `docs/checklist.md` | Original scope and build phases |
+| `brand/logo/README.md` | Logo files and usage |
 
-## Where things are
+## Deploy
 
-```
-src/design-system/       tokens.css (Tailwind @theme), motion.css
-src/components/ui/       controls (Radix, adapted from shadcn/ui)
-src/components/domain/   route line, deck map, itinerary, bed meter, states
-src/components/booking/  occupancy board, package matrix, statement, passenger drawer
-src/components/marketing/  landing pieces (focus reveal, expanded cards, flick cards, boarding folder, send hello)
-src/pages/               public, staff (admin, planner, booking), portal, system
-src/mock/                schema types, provisional data, in-memory store
-src/lib/                 derived values, business rules and permissions, formatting
-public/media/            hero video and landing photos
-```
+`npm run build` type-checks and builds `dist/`; a push to `main` publishes it to
+GitHub Pages. Set `VITE_API_BASE` to the API Gateway URL for the deployed build.
+Because the API and DB are shared, deploy the web and API together when a change
+spans both.
 
 ## Credits
 
-Components adapted from shadcn/ui and Origin UI (MIT); Motion and Lenis (MIT); landing pieces adapted from Thinking Gods briefs and the Veloria and Solenne references. Design practices from Hallmark, unslop and Astryx. Hero footage by Andre Palitot (Pexels), edited to remove the ship's branding; stateroom and venue photos generated with Gemini.
+Components adapted from shadcn/ui and Origin UI (MIT); Motion and Lenis (MIT);
+landing pieces from the Veloria and Solenne references. Hero footage by Andre
+Palitot (Pexels), edited to remove the ship's branding; stateroom and venue photos
+generated with Gemini.

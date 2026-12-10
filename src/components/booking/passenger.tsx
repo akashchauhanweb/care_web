@@ -113,7 +113,7 @@ export function PassengerDrawer({ target, onClose, onSaved, prefill, onUseExisti
             {fld("country", "Country")}{fld("postalCode", "Postal code", {}, { optional: true })}
           </form>
         </SheetBody>
-        <SheetFooter><SheetClose asChild><Button variant="ghost">Cancel</Button></SheetClose><Button type="submit" form="px-form" variant="primary">{p ? "Save passenger" : "Create passenger"}</Button></SheetFooter>
+        <SheetFooter><SheetClose asChild><Button variant="ghost">Cancel</Button></SheetClose><Button type="submit" form="px-form" variant="primary" loading={run.pending}>{p ? "Save passenger" : "Create passenger"}</Button></SheetFooter>
       </SheetContent>
     </Sheet>
   );

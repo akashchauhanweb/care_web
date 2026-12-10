@@ -134,7 +134,7 @@ function CatalogDrawer<T>({ cfg, target, onClose }: { cfg: CatalogConfig<T>; tar
           ) : <span />}
           <div className="flex gap-2">
             <SheetClose asChild><Button variant="ghost">Cancel</Button></SheetClose>
-            <Button type="submit" form="cat-form" variant="primary">{isNew ? `Add ${cfg.singular}` : "Save changes"}</Button>
+            <Button type="submit" form="cat-form" variant="primary" loading={run.pending}>{isNew ? `Add ${cfg.singular}` : "Save changes"}</Button>
           </div>
         </SheetFooter>
       </SheetContent>
@@ -143,7 +143,7 @@ function CatalogDrawer<T>({ cfg, target, onClose }: { cfg: CatalogConfig<T>; tar
           <DialogTitle>Delete {row ? cfg.label(row) : ""}?</DialogTitle>
           <DialogDescription>Nothing uses it yet, so nothing else changes. This cannot be undone.</DialogDescription>
           <DialogFooter><DialogClose asChild><Button variant="ghost">Keep it</Button></DialogClose>
-            <Button variant="danger-solid" onClick={async () => { const ok = await run(() => api.del(`${cfg.path}/${id}`), `${cfg.label(row!)} deleted`); if (ok) { setConfirmDelete(false); onClose(); } }}>Delete</Button>
+            <Button variant="danger-solid" loading={run.pending} onClick={async () => { const ok = await run(() => api.del(`${cfg.path}/${id}`), `${cfg.label(row!)} deleted`); if (ok) { setConfirmDelete(false); onClose(); } }}>Delete</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

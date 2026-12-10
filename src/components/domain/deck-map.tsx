@@ -48,9 +48,12 @@ interface DeckMapProps {
   selectedLabel?: string;
   /** Picture only: no legend and no cabin detail panel (the portal’s "where is my cabin" view). */
   preview?: boolean;
+  /** Show per-night / per-guest figures and the price legend. Off in the ship builder, where a ship’s structure
+   *  is set before any trip pricing exists — so the detail panel and legend show no pricing there. */
+  pricing?: boolean;
 }
 
-export function DeckMap({ cabins, onToggle, surface = "staff", title, className, selectable = true, interactive = ["available", "selected"], selectedLabel = "In this booking", preview }: DeckMapProps) {
+export function DeckMap({ cabins, onToggle, surface = "staff", title, className, selectable = true, interactive = ["available", "selected"], selectedLabel = "In this booking", preview, pricing = true }: DeckMapProps) {
   const { pos, sideCols, rows } = React.useMemo(() => layout(cabins), [cabins]);
   const ordered = React.useMemo(() => [...cabins].sort((a, b) => {
     const pa = pos.get(a.room.stateroomId)!, pb = pos.get(b.room.stateroomId)!;
@@ -132,6 +135,7 @@ export function DeckMap({ cabins, onToggle, surface = "staff", title, className,
             ref={gridRef}
             role="group"
             aria-label="Deck plan"
+            onMouseLeave={() => setPeekId(undefined)}
             className="relative grid gap-1.5"
             style={{ gridTemplateColumns: `repeat(2, minmax(0,1fr)) 8px repeat(${sideCols}, minmax(0,1fr)) 8px repeat(2, minmax(0,1fr))`, gridTemplateRows: `repeat(${rows}, 40px)` }}
           >
@@ -151,10 +155,9 @@ export function DeckMap({ cabins, onToggle, surface = "staff", title, className,
                   tabIndex={focusId === id ? 0 : -1}
                   aria-disabled={!canClick || !onToggle || undefined}
                   aria-pressed={c.status === "selected"}
-                  aria-label={`${shown(c.room)}, cabin ${c.room.cabinNumber}, ${typeName}, ${titleCase(c.room.location)}, ${statusLabel[c.status]}${c.price ? `, ${money(c.price)} per night` : ""}`}
+                  aria-label={`${shown(c.room)}, cabin ${c.room.cabinNumber}, ${typeName}, ${titleCase(c.room.location)}, ${statusLabel[c.status]}${pricing && c.price ? `, ${money(c.price)} per night` : ""}`}
                   onFocus={() => setFocusId(id)}
                   onMouseEnter={() => setPeekId(id)}
-                  onMouseLeave={() => setPeekId(undefined)}
                   onKeyDown={(e) => onKey(e, c)}
                   onClick={() => canClick && onToggle?.(id)}
                   style={{ gridColumn: p.col, gridRow: p.row }}
@@ -174,30 +177,30 @@ export function DeckMap({ cabins, onToggle, surface = "staff", title, className,
             })}
           </div>
         </div></div>
-        {!preview ? <Legend surface={surface} selectable={selectable} selectedLabel={selectedLabel} /> : null}
+        {!preview ? <Legend surface={surface} selectable={selectable} selectedLabel={selectedLabel} pricing={pricing} /> : null}
       </div>
-      {!preview ? <CabinPeek cabin={peek} wide={stack} /> : null}
+      {!preview ? <CabinPeek cabin={peek} wide={stack} pricing={pricing} /> : null}
     </div>
   );
 }
 
-function Legend({ surface, selectable, selectedLabel }: { surface: "staff" | "portal"; selectable: boolean; selectedLabel: string }) {
+function Legend({ surface, selectable, selectedLabel, pricing = true }: { surface: "staff" | "portal"; selectable: boolean; selectedLabel: string; pricing?: boolean }) {
   const sw = "inline-block size-3.5 rounded-xs";
   return (
     <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm text-ink-2 [&>span]:inline-flex [&>span]:items-center [&>span]:gap-1.5">
-      <span className="text-muted">Price rises</span>
+      <span className="text-muted">{pricing ? "Price rises" : "Location"}</span>
       <span><i className={cn(sw, "bg-loc-forward")} /> Forward</span>
       <span><i className={cn(sw, "bg-loc-after")} /> After</span>
       <span><i className={cn(sw, "bg-loc-left")} /> Left</span>
       <span><i className={cn(sw, "bg-loc-right")} /> Right</span>
       {selectable ? <span className="ml-3"><i className={cn(sw, "bg-navy-700 ring-2 ring-offset-1", surface === "portal" ? "ring-brass" : "ring-focus")} /> {selectedLabel}</span> : null}
       <span><i className={cn(sw, "hatch")} /> Booked</span>
-      <span><i className={cn(sw, "border border-dashed border-rule-strong bg-surface")} /> Not priced</span>
+      {pricing ? <span><i className={cn(sw, "border border-dashed border-rule-strong bg-surface")} /> Not priced</span> : null}
     </div>
   );
 }
 
-function CabinPeek({ cabin, wide }: { cabin?: DeckCabin; wide?: boolean }) {
+function CabinPeek({ cabin, wide, pricing = true }: { cabin?: DeckCabin; wide?: boolean; pricing?: boolean }) {
   if (!cabin) return wide ? <p className="text-sm text-muted">Point at or focus a cabin to see its details.</p> : <div className="w-60 shrink-0" />;
   // Prefer specs supplied on the cabin (portal/landing); fall back to the store, which only the staff app fills.
   // The store is shared and mutable, so a lookup can miss on surfaces that don't own it — never dereference it raw.
@@ -212,7 +215,7 @@ function CabinPeek({ cabin, wide }: { cabin?: DeckCabin; wide?: boolean }) {
       <span className="text-ink">{typeName}</span>
       <span className="text-ink-2">{titleCase(cabin.room.location)}, deck {cabin.room.deckNumber}</span>
       {beds != null && sqft != null ? <span className="text-ink-2 tabular-nums">{beds} bed{beds === 1 ? "" : "s"}, {sqft} sq ft</span> : null}
-      <span className="text-ink tabular-nums">{cabin.price != null ? `${money(cabin.price)} a night` : "Not priced"}{cabin.extra ? `, +${money(cabin.extra)} a guest` : ""}</span>
+      {pricing ? <span className="text-ink tabular-nums">{cabin.price != null ? `${money(cabin.price)} a night` : "Not priced"}{cabin.extra ? `, +${money(cabin.extra)} a guest` : ""}</span> : null}
     </div>
   );
   return (
@@ -226,8 +229,12 @@ function CabinPeek({ cabin, wide }: { cabin?: DeckCabin; wide?: boolean }) {
         {beds != null ? (<><dt className="text-muted">Beds, 5+</dt><dd className="tabular-nums text-ink">{beds}</dd></>) : null}
         {sqft != null ? (<><dt className="text-muted">Size</dt><dd className="tabular-nums text-ink">{sqft} sq ft</dd></>) : null}
         {balconies != null ? (<><dt className="text-muted">Balconies</dt><dd className="tabular-nums text-ink">{balconies}</dd></>) : null}
-        <dt className="text-muted">Per night</dt><dd className="tabular-nums text-ink">{cabin.price != null ? money(cabin.price) : "Not priced"}</dd>
-        {cabin.extra ? (<><dt className="text-muted">Per guest</dt><dd className="tabular-nums text-ink">+{money(cabin.extra)}</dd></>) : null}
+        {pricing ? (<>
+          <dt className="text-muted">Per night</dt><dd className="tabular-nums text-ink">{cabin.price != null ? money(cabin.price) : "Not priced"}</dd>
+          {/* Always rendered in the pricing view so the panel keeps a constant height as the pointer moves between
+              cabins — a cabin with no per-guest extra reserves the same row rather than resizing the panel. */}
+          <dt className="text-muted">Per guest</dt><dd className="tabular-nums text-ink">{cabin.extra ? `+${money(cabin.extra)}` : "None"}</dd>
+        </>) : null}
       </dl>
       <p className="mt-3 border-t border-rule pt-3 text-sm text-ink-2">{cabin.note ?? statusLabel[cabin.status]}</p>
     </div>

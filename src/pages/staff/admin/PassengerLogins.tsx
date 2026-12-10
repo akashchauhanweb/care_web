@@ -93,7 +93,7 @@ export function PassengerLogins() {
             ]} />
           ) : null}
           <p className="mt-3 text-sm text-muted">The first password is their date of birth as day, month, year. Tell them in person or by phone.</p>
-          <DialogFooter><DialogClose asChild><Button variant="ghost">Cancel</Button></DialogClose><Button variant="primary" onClick={create}>Create login</Button></DialogFooter>
+          <DialogFooter><DialogClose asChild><Button variant="ghost">Cancel</Button></DialogClose><Button variant="primary" loading={run.pending} onClick={create}>Create login</Button></DialogFooter>
         </DialogContent>
       </Dialog>
 

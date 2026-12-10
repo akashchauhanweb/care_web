@@ -22,8 +22,10 @@ export function dateRange(a?: string, b?: string) {
 export const nights = (n: number) => `${n} night${n === 1 ? "" : "s"}`;
 export const titleCase = (s: string) => s.charAt(0) + s.slice(1).toLowerCase().replaceAll("_", " ");
 export const time = (hms: string) => hms.slice(0, 5);
-/** "Today" for the mockup, matching the provisional data. */
-export const TODAY_ISO = "2026-12-07";
+/** Today's real local date (YYYY-MM-DD), computed when the app loads, so countdowns and
+ *  "today" track the real clock and stay in step with the server's audit timestamps. */
+const _today = new Date();
+export const TODAY_ISO = `${_today.getFullYear()}-${String(_today.getMonth() + 1).padStart(2, "0")}-${String(_today.getDate()).padStart(2, "0")}`;
 
 /** "1 night", "3 nights". */
 export const plural = (n: number, word: string, many = `${word}s`) => `${n} ${n === 1 ? word : many}`;

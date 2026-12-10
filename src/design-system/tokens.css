@@ -140,6 +140,10 @@
 /* Base: the Floor in CSS */
 @layer base {
   html, body { overflow-x: clip; }
+  /* Reserve the scrollbar gutter so opening a modal (which hides the body scrollbar via react-remove-scroll)
+     doesn't change the viewport width. Without this the fixed, centre-anchored dialog shifts by half the
+     scrollbar width on open — the "modal loads skewed then snaps to centre" flicker. */
+  html { scrollbar-gutter: stable; }
   html { font-family: var(--font-sans); color: var(--color-ink); background: var(--color-paper);
          font-synthesis: none; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
   h1, h2, h3, h4 { text-wrap: balance; }

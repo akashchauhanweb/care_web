@@ -3,12 +3,15 @@
 // Replace this file’s contents with the converted SQL rows later; every screen reads from here.
 import type * as T from "./types";
 
-export const TODAY = "2026-12-07";
+// Today's real local date (YYYY-MM-DD) at load — used for age-on-date (pricing eligibility)
+// and trip-start fallbacks, so both track the real clock.
+const _now = new Date();
+export const TODAY = `${_now.getFullYear()}-${String(_now.getMonth() + 1).padStart(2, "0")}-${String(_now.getDate()).padStart(2, "0")}`;
 
 export const ships: T.Ship[] = [
-  { shipId: 1, shipName: "CARE Meridian" },
-  { shipId: 2, shipName: "CARE Halcyon" },
-  { shipId: 3, shipName: "CARE Northstar" }, // no trips yet, structure still editable
+  { shipId: 1, shipName: "CARE Meridian", isLocked: true },
+  { shipId: 2, shipName: "CARE Halcyon", isLocked: true },
+  { shipId: 3, shipName: "CARE Northstar", isLocked: false }, // no trips yet, structure still editable
 ];
 
 export const ports: T.Port[] = [

@@ -21,7 +21,7 @@ import { PaymentGateway } from "@/components/booking/payment-gateway";
 import { CabinPicker, OccupancyBoard, PackageMatrix, ReservationForm, packageCost, type Assignment, type ResDraft } from "@/components/booking/parts";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
-import { Input, InputAddon } from "@/components/ui/input";
+import { InputAddon } from "@/components/ui/input";
 import { Radio, RadioGroup } from "@/components/ui/choice";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "@/components/ui/toaster";
@@ -31,7 +31,7 @@ const STEPS = ["Voyage", "Lead passenger", "Group", "Cabins", "Rooming", "Packag
 const GROUP_TYPES = ["FAMILY", "FRIENDS", "COUPLE", "SOLO", "OTHER"];
 
 interface Draft {
-  tripId?: number; leadId?: number; groupName: string; groupType: string; members: number[]; cabins: number[];
+  tripId?: number; leadId?: number; groupType: string; members: number[]; cabins: number[];
   assignment: Assignment; packages: Set<string>; reservations: ResDraft[]; payAmount: string; payMethod: PaymentMethod;
 }
 
@@ -41,7 +41,7 @@ export function NewBookingPage() {
   const run = useWrite();
   const [params] = useSearchParams();
   const [step, setStep] = React.useState(0);
-  const [d, setD] = React.useState<Draft>(() => ({ tripId: params.get("trip") ? Number(params.get("trip")) : undefined, groupName: "", groupType: "FAMILY", members: [], cabins: [], assignment: {}, packages: new Set(), reservations: [], payAmount: "", payMethod: "CREDIT" }));
+  const [d, setD] = React.useState<Draft>(() => ({ tripId: params.get("trip") ? Number(params.get("trip")) : undefined, groupType: "FAMILY", members: [], cabins: [], assignment: {}, packages: new Set(), reservations: [], payAmount: "", payMethod: "CREDIT" }));
   const set = (p: Partial<Draft>) => setD((x) => ({ ...x, ...p }));
   const [tried, setTried] = React.useState(false);
   const [gateway, setGateway] = React.useState(false);
@@ -58,12 +58,15 @@ export function NewBookingPage() {
   // Rule 1: a passenger can be in only one active group per trip. Rechecked whenever the voyage or members change.
   const clashOf = (pid?: number) => (pid && d.tripId ? oneGroupPerTrip(pid, d.tripId) : null);
   const memberClash = d.members.map(clashOf).find(Boolean) ?? null;
+  // The group name is system-assigned on save (B4); show the agent a friendly label meanwhile.
+  const leadPax = d.leadId ? db.passengers.find((p) => p.passengerId === d.leadId) : undefined;
+  const groupLabel = leadPax ? `the ${leadPax.lastName} party` : "the group";
 
   // What blocks each step (shown under the step, and on Next)
   const blockers: (string | null)[] = [
     !d.tripId ? "Choose a voyage." : null,
     !d.leadId ? "Choose or create the lead passenger." : clashOf(d.leadId),
-    !d.groupName.trim() ? "Name the group." : memberClash,
+    memberClash,
     !d.cabins.length ? "Book at least one cabin." : beds < age5 ? `${age5} guests aged 5 or over need ${age5} beds; these cabins have ${beds}. Add a cabin.` : null,
     unplaced.length ? `Put ${unplaced.length} more guest${unplaced.length === 1 ? "" : "s"} in a cabin.` : null,
     null, null,
@@ -87,8 +90,7 @@ export function NewBookingPage() {
     set({ tripId: id, leadId: keep[0], cabins: [], assignment: {}, packages: new Set(), reservations: [], members: keep });
   }
   function pickLead(id: number) {
-    const p = db.passengers.find((x) => x.passengerId === id)!;
-    set({ leadId: id, members: [id, ...d.members.filter((m) => m !== id)], groupName: d.groupName || `${p.lastName} ${d.groupType === "FAMILY" ? "family" : "group"}` });
+    set({ leadId: id, members: [id, ...d.members.filter((m) => m !== id)] });
   }
 
   async function confirm() {
@@ -109,7 +111,7 @@ export function NewBookingPage() {
     let groupId: number | undefined;
     const ok = await run(async () => {
       const res = await api.post<{ group_id: number }>(`/trips/${tripId}/groups`, {
-        group_name: d.groupName.trim(), group_type: d.groupType,
+        group_type: d.groupType,
         members: d.members.map((pid) => ({ passenger_id: pid, is_lead: pid === d.leadId })),
       });
       groupId = res.group_id;
@@ -122,7 +124,7 @@ export function NewBookingPage() {
       for (const [pkg, pids] of addByPkg) await api.post(`/trips/${tripId}/packages`, { package_id: pkg, passenger_ids: pids });
       for (const r of d.reservations) await api.post(`/groups/${groupId}/reservations`, { entertainment_id: r.entertainmentId, reservation_datetime: r.datetime ?? null, passenger_ids: r.passengerIds });
       if (d.payAmount.trim() && !payErr) await api.post(`/groups/${groupId}/payments`, { amount_usd: Number(d.payAmount), payment_method: d.payMethod, payment_type: "PAYMENT" });
-    }, `Booking confirmed for ${d.groupName.trim()}`);
+    }, `Booking confirmed for ${groupLabel}`);
     // Once the group exists, open it even if a later step failed — the agent finishes there,
     // seeing exactly what landed. If the group itself failed, stay put (the error toast says why).
     if (groupId) nav(`/staff/groups/${groupId}`);
@@ -180,15 +182,14 @@ export function NewBookingPage() {
           <div className="grid grid-cols-2 gap-8">
             <div className="flex flex-col gap-4">
               <section className="rounded-md border border-rule bg-surface px-6 pt-6 pb-2">
-                <div className="grid grid-cols-2 gap-x-4">
-                  <Field id="g-name" label="Group name" error={tried && !d.groupName.trim() ? "Name the group." : undefined}
-                    helper={d.tripId && db.guestGroups.some((g) => g.tripId === d.tripId && g.status === "ACTIVE" && g.groupName.toLowerCase() === d.groupName.trim().toLowerCase()) ? "Another group on this voyage has this name. Add something to tell them apart." : undefined}><Input value={d.groupName} onChange={(e) => set({ groupName: e.target.value })} /></Field>
+                <div className="grid grid-cols-2 gap-x-4 gap-y-2">
                   <Field id="g-type" label="Group type" optional>
                     <Select value={d.groupType} onValueChange={(v) => set({ groupType: v })}>
                       <SelectTrigger id="g-type"><SelectValue /></SelectTrigger>
                       <SelectContent>{GROUP_TYPES.map((x) => <SelectItem key={x} value={x}>{titleCase(x)}</SelectItem>)}</SelectContent>
                     </Select>
                   </Field>
+                  <p className="col-span-2 text-sm text-muted">The group’s name is assigned automatically from the lead and the voyage, and is unique across the fleet.</p>
                 </div>
               </section>
               <section className="rounded-md border border-rule bg-surface p-6">
@@ -268,7 +269,7 @@ export function NewBookingPage() {
             <div className="col-span-2 flex flex-col gap-4">
               {firstBlocked >= 0 ? <p role="alert" className="rounded-md bg-danger-soft px-4 py-3 text-base text-ink">Step {firstBlocked + 1}, {STEPS[firstBlocked]}: {blockers[firstBlocked]}</p> : null}
               <ReviewRow title="Voyage" onEdit={() => setStep(0)}>{db.trips.find((t) => t.tripId === d.tripId)?.tripName}, {shipOf(db.trips.find((t) => t.tripId === d.tripId)!.shipId).shipName}, {dateRange(s?.startDate, s?.endDate)}</ReviewRow>
-              <ReviewRow title="Group" onEdit={() => setStep(2)}>{d.groupName} ({titleCase(d.groupType)}), lead {d.leadId ? paxLine(d.leadId).name : "not set"}, {d.members.length} guests</ReviewRow>
+              <ReviewRow title="Group" onEdit={() => setStep(2)}>{titleCase(d.groupType)}, lead {d.leadId ? paxLine(d.leadId).name : "not set"}, {d.members.length} guests</ReviewRow>
               <ReviewRow title="Cabins and guests" onEdit={() => setStep(4)}>
                 <ul className="list-none space-y-1 p-0">{d.cabins.map((c) => <li key={c}><span className="font-mono">{stateroom(c).cabinNumber}</span> {stateroomType(stateroom(c).stateroomTypeId).typeName}: {d.members.filter((m) => d.assignment[m] === c).map((m) => paxLine(m).name).join(", ") || "nobody yet"}</li>)}</ul>
               </ReviewRow>
@@ -289,7 +290,7 @@ export function NewBookingPage() {
           <p className="text-sm text-muted">Step {step + 1} of {STEPS.length}{d.tripId ? <>, estimate <Money value={est.total} tween className="font-medium text-ink" /></> : null}</p>
           {step < STEPS.length - 1
             ? <Button variant="primary" onClick={next}>{step === 5 || step === 6 || step === 7 ? "Continue" : `Next: ${STEPS[step + 1]}`}<ArrowRight aria-hidden /></Button>
-            : <Button variant="primary" disabled={firstBlocked >= 0} onClick={confirm}><Check aria-hidden />Confirm booking</Button>}
+            : <Button variant="primary" disabled={firstBlocked >= 0} loading={run.pending} onClick={confirm}><Check aria-hidden />Confirm booking</Button>}
         </div>
       </footer>
       <PaymentGateway open={gateway} amount={Number(d.payAmount) || 0} method={d.payMethod} kind="PAYMENT"

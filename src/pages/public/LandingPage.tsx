@@ -469,8 +469,8 @@ function AgentSheet({ note }: { note: string }) {
             <h2 id="ag-title" className="font-display text-h2">Talk to a CARE booking agent</h2>
             <p className="mt-4 text-body text-mist">Tell us the voyage and who is sailing. An agent books your cabins, then sends a portal login to the group lead.</p>
             <dl className="mt-10 grid gap-5 border-t border-harbor-line pt-6 text-base">
-              <div><dt className="text-sm text-mist">Phone</dt><dd><span className="fill-slot border-harbor-line text-mist" data-fill="agent-phone">Phone number to be announced</span></dd></div>
-              <div><dt className="text-sm text-mist">Hours</dt><dd><span className="fill-slot border-harbor-line text-mist" data-fill="agent-hours">Opening hours to be announced</span></dd></div>
+              <div><dt className="text-sm text-mist">Phone</dt><dd className="text-harbor">+1 (305) 555-0100</dd></div>
+              <div><dt className="text-sm text-mist">Hours</dt><dd className="text-harbor">Every day, 8am to 10pm ET</dd></div>
             </dl>
           </div>
           <form data-endpoint="" onSubmit={(e) => e.preventDefault()} className="col-span-6 col-start-7 grid grid-cols-2 gap-x-4 gap-y-2 [&_label]:text-mist [&_label_span]:text-mist">

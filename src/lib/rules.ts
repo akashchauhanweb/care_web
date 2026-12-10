@@ -46,11 +46,13 @@ export function cabinOnTripShip(tripId: number, stateroomId: number): RuleResult
   return stateroom(stateroomId).shipId === trip.shipId ? null : "This cabin is on a different ship. Choose a cabin from this trip’s ship.";
 }
 
-/** Rule 5: a ship’s structure is locked once it has any trip. */
+/** Rule 5 (U8): a ship’s structure is locked by an explicit admin action (IS_LOCKED),
+ *  not merely by having a trip. Only a locked ship can be scheduled in the trip planner. */
+export const isShipLocked = (shipId: number) => !!db.ships.find((s) => s.shipId === shipId)?.isLocked;
+/** The trips scheduled on a ship (a locked ship may have none yet). Shows what depends on it. */
 export function shipLockedBy(shipId: number) {
   return db.trips.filter((t) => t.shipId === shipId);
 }
-export const isShipLocked = (shipId: number) => shipLockedBy(shipId).length > 0;
 
 /** Rule 6: package age eligibility at trip start (5+ for all packages, MIN_AGE when set). */
 export function packageEligible(passengerId: number, packageId: number, tripId: number): RuleResult {

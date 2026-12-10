@@ -43,7 +43,7 @@ function mapSnapshot(d: SnapshotDTO): Mapped {
     tripsWithSegments.has(tripId) && tripsWithPricing.has(tripId) ? "ON_SALE" : "DRAFT";
 
   return {
-    ships: d.ships.map(cc<T.Ship>),
+    ships: d.ships.map((r) => ({ ...cc<T.Ship>(r), isLocked: bool(r.IS_LOCKED) })),
     ports: d.ports.map(cc<T.Port>),
     stateroomTypes: d.stateroomTypes.map(cc<T.StateroomType>),
     entertainment: d.entertainment.map(cc<T.Entertainment>),
