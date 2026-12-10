@@ -29,8 +29,11 @@ import { CabinPage, EntertainmentPage as PortalEntertainmentPage, MyVoyagePage, 
 import { useSession } from "./session";
 import type { ReactNode } from "react";
 import { LoginPage } from "@/pages/public/LoginPage";
+import { SignUpPage } from "@/pages/public/SignUpPage";
 import { SetPasswordPage } from "@/pages/public/SetPasswordPage";
 import { ForgotPasswordPage } from "@/pages/public/ForgotPasswordPage";
+import { VoyageDetailPage, VoyagesPage } from "@/pages/public/ExplorePages";
+import { BookingWizard } from "@/pages/public/BookingWizard";
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -73,9 +76,13 @@ export function App() {
             <ScrollToTop />
             <Routes>
               <Route path="/" element={<LandingPage />} />
+              <Route path="/voyages" element={<VoyagesPage />} />
+              <Route path="/voyages/:tripId" element={<VoyageDetailPage />} />
               <Route path="/login" element={<LoginPage />} />
+              <Route path="/signup" element={<SignUpPage />} />
               <Route path="/set-password" element={<SetPasswordPage />} />
               <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+              <Route path="/book/:tripId" element={<RequirePassenger><BookingWizard /></RequirePassenger>} />
               <Route path="/design-system" element={<DesignSystemPage />} />
 
               <Route path="/staff" element={<RequireStaff><DataProvider><StaffShell /></DataProvider></RequireStaff>}>
@@ -90,6 +97,7 @@ export function App() {
               </Route>
 
               <Route path="/portal" element={<RequirePassenger><PortalShell /></RequirePassenger>}>
+                {/* Explore and booking are the public pages (/voyages, /book); the portal links out to them. */}
                 <Route index element={<MyVoyagePage />} />
                 <Route path="cabin" element={<CabinPage />} />
                 <Route path="packages" element={<PortalPackagesPage />} />

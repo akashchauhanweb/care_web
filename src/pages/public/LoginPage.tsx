@@ -71,7 +71,7 @@ export function LoginPage() {
       </form>
 
       <div className="mt-6">
-        <button type="button" onClick={() => nav("/forgot-password")} className="text-base text-sea underline-offset-4 hover:underline">Forgot password</button>
+        <button type="button" onClick={() => nav("/forgot-password")} className="text-base text-sea underline-offset-4 hover:underline">Forgot password?</button>
       </div>
 
       <DemoAccounts onPick={fill} />

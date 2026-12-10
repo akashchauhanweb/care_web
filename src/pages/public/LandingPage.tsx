@@ -10,24 +10,22 @@ import * as React from "react";
 import { Link } from "react-router";
 import Lenis from "lenis";
 import { motion, useMotionValueEvent, useReducedMotion, useScroll, useTransform } from "motion/react";
-import { ArrowDown, ArrowRight, CircleUserRound, Minus, Pause, Play, Plus } from "lucide-react";
+import { ArrowDown, ArrowRight, Pause, Play } from "lucide-react";
 import { date as fmtDate, dateRange, money, nights as fmtNights } from "@/lib/format";
 import { cn } from "@/lib/cn";
-import { useSession, homeFor } from "@/app/session";
+import { useSession } from "@/app/session";
+import { AccountMenu } from "@/components/domain/account-menu";
+import { NotificationsBell } from "@/components/domain/notifications-bell";
 import { Logo } from "@/components/domain/logo";
 import { RouteLine } from "@/components/domain/route-line";
 import { DeckMap, type DeckCabin } from "@/components/domain/deck-map";
 import { Button } from "@/components/ui/button";
-import { Field } from "@/components/ui/field";
-import { Input, Textarea } from "@/components/ui/input";
 import { TODAY_ISO } from "@/lib/format";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Reveal } from "@/components/marketing/reveal";
 import { FocusReveal } from "@/components/marketing/focus-reveal";
 import { ExpandedCards } from "@/components/marketing/expanded-cards";
 import { FlickCards } from "@/components/marketing/flick-cards";
 import { BoardingFolder } from "@/components/marketing/boarding-folder";
-import { SendHello } from "@/components/marketing/send-hello";
 import { SectionIndex } from "@/components/marketing/section-index";
 import { HERO_POSTER, HERO_VIDEO, STATEROOM_PHOTOS, VENUE_PHOTOS } from "@/components/marketing/landing-media";
 import {
@@ -64,8 +62,6 @@ function scrollToId(id: string) {
 export function LandingPage() {
   useLenis();
   React.useEffect(() => { document.title = "CARE Cruise, voyages plotted port by port"; }, []);
-  // A cabin held from the deck map pre-fills the agent form
-  const [agentNote, setAgentNote] = React.useState("");
   return (
     <div className="bg-harbor text-ink">
       <a href="#main" onClick={(e) => { e.preventDefault(); scrollToId("main"); }} className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-(--z-tooltip) focus:rounded-sm focus:bg-surface focus:px-3 focus:py-2">Skip to content</a>
@@ -76,10 +72,10 @@ export function LandingPage() {
         <VoyageScroll />
         <Upcoming />
         <Staterooms />
-        <DeckPreview onHold={(note) => { setAgentNote(note); scrollToId("agent"); }} />
+        <DeckPreview />
         <Onboard />
         <Packages />
-        <AgentSheet note={agentNote} />
+        <AgentSheet />
       </main>
     </div>
   );
@@ -87,7 +83,7 @@ export function LandingPage() {
 
 // ---------- nav ----------
 const navLinks: [string, string][] = [["voyages", "Voyages"], ["staterooms", "Staterooms"], ["cabin", "Pick a cabin"], ["onboard", "Onboard"], ["packages", "Packages"]];
-const SECTIONS: [string, string][] = [["top", "Home"], ["voyages", "The route"], ["upcoming", "Voyages"], ["staterooms", "Staterooms"], ["cabin", "Pick a cabin"], ["onboard", "Onboard"], ["packages", "Packages"], ["agent", "Talk to us"]];
+const SECTIONS: [string, string][] = [["top", "Home"], ["voyages", "The route"], ["upcoming", "Voyages"], ["staterooms", "Staterooms"], ["cabin", "Pick a cabin"], ["onboard", "Onboard"], ["packages", "Packages"], ["agent", "Book with us"]];
 function SiteNav() {
   const { session } = useSession();
   const { scrollY } = useScroll();
@@ -104,16 +100,18 @@ function SiteNav() {
             <button key={id} type="button" onClick={() => scrollToId(id)} className={cn("text-base transition-colors duration-(--dur-short)", solid ? "text-ink-2 hover:text-ink" : "text-mist hover:text-white")}>{label}</button>
           ))}
         </nav>
-        <div className="ml-auto flex items-center gap-6">
+        <div className="ml-auto flex items-center gap-4">
           {session ? (
-            <Link to={homeFor(session.role)} className={cn("flex items-center gap-2 text-base transition-colors duration-(--dur-short)", solid ? "text-ink-2 hover:text-ink" : "text-mist hover:text-white")}>
-              <CircleUserRound className="size-5 shrink-0" aria-hidden />
-              <span>Hi, {session.displayName.split(" ")[0]}!</span>
-            </Link>
+            <>
+              {session.role === "PASSENGER" ? <NotificationsBell tone={solid ? "light" : "on-navy"} /> : null}
+              <AccountMenu tone={solid ? "light" : "on-navy"} />
+            </>
           ) : (
-            <Link to="/login" className={cn("text-base transition-colors duration-(--dur-short)", solid ? "text-ink-2 hover:text-ink" : "text-mist hover:text-white")}>Sign in</Link>
+            <>
+              <Link to="/login" className={cn("text-base transition-colors duration-(--dur-short)", solid ? "text-ink-2 hover:text-ink" : "text-mist hover:text-white")}>Sign in</Link>
+              <Button size="md" variant={solid ? "primary" : "brass"} asChild><Link to="/signup">Sign up</Link></Button>
+            </>
           )}
-          <Button size="md" variant={solid ? "primary" : "brass"} onClick={() => scrollToId("agent")}>Talk to an agent</Button>
         </div>
       </div>
     </header>
@@ -122,6 +120,7 @@ function SiteNav() {
 
 // ---------- hero: the ship video ----------
 function Hero() {
+  const { session } = useSession();
   const ref = React.useRef<HTMLElement>(null);
   const video = React.useRef<HTMLVideoElement>(null);
   const reduce = useReducedMotion();
@@ -157,8 +156,9 @@ function Hero() {
           <motion.div initial={reduce ? false : { opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.5, ease: [0.22, 1, 0.36, 1] }}>
             <p className="mt-6 max-w-lg text-lead text-mist">Caribbean and Alaska cruises, booked with an agent who knows the ship.</p>
             <div className="mt-8 flex gap-3">
-              <Button size="xl" variant="brass" onClick={() => scrollToId("agent")}>Talk to a booking agent</Button>
-              <Button size="xl" variant="on-navy" onClick={() => scrollToId("voyages")}>See voyages<ArrowRight aria-hidden /></Button>
+              {/* Signed in, the hero shows only "See voyages" — the portal link lives in the nav. */}
+              {!session && <Button size="xl" variant="brass" asChild><Link to="/signup">Sign up</Link></Button>}
+              <Button size="xl" variant="on-navy" asChild><Link to="/voyages">See voyages<ArrowRight aria-hidden /></Link></Button>
             </div>
           </motion.div>
         </div>
@@ -248,9 +248,7 @@ function VoyageScroll() {
 
 // ---------- upcoming voyages ----------
 function Upcoming() {
-  const [showAll, setShowAll] = React.useState(false);
-  const shown = showAll ? onSaleVoyages : onSaleVoyages.slice(0, 3);
-  const hidden = onSaleVoyages.length - shown.length;
+  const shown = onSaleVoyages.slice(0, 3);
   // The pinned voyage section above ends with half a screen of its own space, so the top padding is small
   return (
     <section id="upcoming" aria-labelledby="up-title" className="bg-harbor pt-0 pb-32">
@@ -258,7 +256,7 @@ function Upcoming() {
         <Reveal><h2 id="up-title" className="font-display text-h2 text-ink">{onSaleVoyages.length} voyages open for booking</h2></Reveal>
         <ul className="mt-12 list-none border-t border-rule p-0">
           {shown.map((trip, i) => (
-            <Reveal as="li" key={trip.tripId} delay={showAll && i >= 3 ? 0 : i * 0.08} className="grid grid-cols-12 items-center gap-8 border-b border-rule py-10">
+            <Reveal as="li" key={trip.tripId} delay={i * 0.08} className="grid grid-cols-12 items-center gap-8 border-b border-rule py-10">
               <div className="col-span-3">
                 <h3 className="font-display text-h3 text-ink">{trip.tripName}</h3>
                 <p className="mt-1 text-base text-ink-2">{trip.shipName}</p>
@@ -267,16 +265,14 @@ function Upcoming() {
               <div className="col-span-6"><RouteLine stops={trip.route} variant="card" /></div>
               <div className="col-span-3 flex flex-col items-end gap-3 text-right">
                 {trip.fromUsd != null ? <p className="text-base text-ink-2">Starts at <span className="text-lg font-medium text-ink tabular-nums">{money(trip.fromUsd)}</span> a night</p> : null}
-                <Button variant="secondary" onClick={() => scrollToId("agent")}>Ask about this voyage</Button>
+                <Button variant="secondary" asChild><Link to={`/voyages/${trip.tripId}`}>View voyage</Link></Button>
               </div>
             </Reveal>
           ))}
         </ul>
-        {hidden > 0 || showAll ? (
+        {onSaleVoyages.length > 3 ? (
           <div className="mt-10 flex justify-center">
-            <Button variant="secondary" onClick={() => setShowAll((v) => !v)}>
-              {showAll ? "Show fewer voyages" : `Show more (${hidden} more)`}
-            </Button>
+            <Button variant="secondary" asChild><Link to="/voyages">See all {onSaleVoyages.length} voyages</Link></Button>
           </div>
         ) : null}
       </div>
@@ -307,7 +303,7 @@ function Staterooms() {
 
 // ---------- pick a cabin: the deck map opens a boarding pass ----------
 const DECKS = featured.decks;
-function DeckPreview({ onHold }: { onHold: (note: string) => void }) {
+function DeckPreview() {
   const [deck, setDeck] = React.useState(DECKS.includes(9) ? 9 : DECKS[0]);
   const [picked, setPicked] = React.useState<number | null>(null);
   const first = featuredSegments[0], last = featuredSegments[featuredSegments.length - 1];
@@ -361,7 +357,7 @@ function DeckPreview({ onHold }: { onHold: (note: string) => void }) {
                       <p className="text-xl font-medium text-ink tabular-nums">{c.pricePerNightUsd != null ? money(c.pricePerNightUsd * featured.nights) : "Ask an agent"}</p></div>
                   </div>
                   <div className="mt-4 flex gap-2">
-                    <Button variant="primary" className="flex-1" onClick={() => onHold(`I would like cabin ${c.cabinNumber} (${c.typeName}, deck ${c.deckNumber}) on the ${featured.tripName}.`)}>Ask an agent to hold it</Button>
+                    <Button variant="primary" className="flex-1" asChild><Link to={`/voyages/${featured.tripId}`}>Book this cabin</Link></Button>
                     <Button variant="ghost" onClick={() => setPicked(null)}>Clear</Button>
                   </div>
                 </div>
@@ -385,7 +381,7 @@ function Onboard() {
           <Reveal delay={0.05}><p className="mt-4 max-w-xl text-body text-ink-2">The ship has {word(dining.length)} restaurants and bars, and {word(entList.length)} things to do at sea. Flick through a few here; the full list is below.</p></Reveal>
         </div>
         {/* The fanned deck needs the full width; the venue lists sit below it */}
-        <Reveal className="mx-auto mt-12 max-w-4xl"><FlickCards cards={venueCards} label="Venues on board" actionLabel="Ask about it" onAction={() => scrollToId("agent")} /></Reveal>
+        <Reveal className="mx-auto mt-12 max-w-4xl"><FlickCards cards={venueCards} label="Venues on board" actionLabel="See voyages" onAction={() => scrollToId("upcoming")} /></Reveal>
         <div className="mt-16 grid grid-cols-12 gap-10">
           <div className="col-span-10 col-start-2 grid grid-cols-2 gap-16">
             <Reveal>
@@ -453,41 +449,24 @@ function Packages() {
 }
 
 // ---------- agent sheet: rises over the page, with the footer inside (Veloria reference) ----------
-function AgentSheet({ note }: { note: string }) {
+function AgentSheet() {
   const reduce = useReducedMotion();
-  const [message, setMessage] = React.useState(note);
-  const [guests, setGuests] = React.useState(2);
-  React.useEffect(() => { if (note) setMessage(note); }, [note]);
   const [paused, setPaused] = React.useState(false);
   const row = portCities.map((n) => <span key={n} className="font-display text-h2 text-brass">{n}</span>);
   return (
     <section id="agent" aria-labelledby="ag-title" className="bg-paper-2 px-6 pt-8">
       <motion.div initial={reduce ? false : { y: 96 }} whileInView={{ y: 0 }} viewport={{ once: true, amount: 0.05 }} transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
         className="rounded-t-lg bg-navy-900 text-harbor shadow-overlay">
-        <div className="mx-auto grid max-w-site grid-cols-12 gap-10 px-10 pt-24 pb-20">
-          <div className="col-span-5">
-            <h2 id="ag-title" className="font-display text-h2">Talk to a CARE booking agent</h2>
-            <p className="mt-4 text-body text-mist">Tell us the voyage and who is sailing. An agent books your cabins, then sends a portal login to the group lead.</p>
-            <dl className="mt-10 grid gap-5 border-t border-harbor-line pt-6 text-base">
-              <div><dt className="text-sm text-mist">Phone</dt><dd className="text-harbor">+1 (305) 555-0100</dd></div>
-              <div><dt className="text-sm text-mist">Hours</dt><dd className="text-harbor">Every day, 8am to 10pm ET</dd></div>
-            </dl>
+        <div className="mx-auto grid max-w-site grid-cols-12 items-center gap-10 px-10 pt-24 pb-20">
+          <div className="col-span-6">
+            <h2 id="ag-title" className="font-display text-h2">Ready to sail?</h2>
+            <p className="mt-4 max-w-md text-body text-mist">Create your account, choose your voyage and cabin on the deck plan, and book it yourself. Our team is a call away if you need a hand.</p>
           </div>
-          <form data-endpoint="" onSubmit={(e) => e.preventDefault()} className="col-span-6 col-start-7 grid grid-cols-2 gap-x-4 gap-y-2 [&_label]:text-mist [&_label_span]:text-mist">
-            <Field id="c-name" label="Your name"><Input name="name" autoComplete="name" className="border-harbor-line bg-navy-800 text-harbor" /></Field>
-            <Field id="c-guests" label="Guests sailing"><GuestStepper value={guests} onChange={setGuests} /></Field>
-            <Field id="c-voyage" label="Voyage" className="col-span-2">
-              <Select name="voyage" defaultValue={String(featured.tripId)}>
-                <SelectTrigger id="c-voyage" className="border-harbor-line bg-navy-800 text-harbor"><SelectValue /></SelectTrigger>
-                <SelectContent>{onSaleVoyages.map((t) => <SelectItem key={t.tripId} value={String(t.tripId)}>{t.tripName}, {dateRange(t.startDate, t.endDate).replace(/ \d{4}$/, "")}</SelectItem>)}</SelectContent>
-              </Select>
-            </Field>
-            <Field id="c-msg" label="Anything we should know" optional className="col-span-2"><Textarea name="message" value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Ages of children, cabin preferences, accessibility needs" className="border-harbor-line bg-navy-800 text-harbor placeholder:text-mist" /></Field>
-            <div className="col-span-2 mt-2">
-              <SendHello label="Your email" placeholder="Your email, then send"
-                onSend={(email) => (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? null : "Enter an email like name@example.com.")} />
-            </div>
-          </form>
+          {/* Phone and hours stacked on the right, footer-style. */}
+          <dl className="col-span-4 col-start-9 space-y-8">
+            <div><dt className="text-sm text-mist">Phone</dt><dd className="mt-1 text-base text-harbor">+1 (305) 555-0100</dd></div>
+            <div><dt className="text-sm text-mist">Hours</dt><dd className="mt-1 text-base text-harbor">Every day, 8am to 10pm ET</dd></div>
+          </dl>
         </div>
 
         <div className="marquee relative overflow-hidden border-y border-harbor-line py-8" data-paused={paused}>
@@ -520,25 +499,14 @@ function AgentSheet({ note }: { note: string }) {
           </div>
           <div className="col-span-2">
             <p className="text-sm text-mist">Booking</p>
-            <ul className="mt-3 list-none space-y-2 p-0"><li><button type="button" onClick={() => scrollToId("agent")} className="text-base text-harbor hover:text-white">Talk to an agent</button></li></ul>
+            <ul className="mt-3 list-none space-y-2 p-0">
+              <li><Link to="/voyages" className="text-base text-harbor hover:text-white">Browse voyages</Link></li>
+              <li><Link to="/signup" className="text-base text-harbor hover:text-white">Create an account</Link></li>
+            </ul>
           </div>
         </footer>
         <div className="mx-auto max-w-site px-10"><p className="border-t border-harbor-line py-6 text-sm text-mist">© 2026 CARE Cruise. Sample voyages and prices for the UI mockup. Hero footage from Pexels, edited.</p></div>
       </motion.div>
     </section>
-  );
-}
-
-/** Guests sailing: minus and plus around the count (typing still works). Takes its id from Field, for the label. */
-function GuestStepper({ id, value, onChange }: { id?: string; value: number; onChange: (n: number) => void }) {
-  const step = "inline-flex size-9 shrink-0 items-center justify-center rounded-sm text-harbor transition-colors duration-(--dur-short) hover:bg-navy-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brass disabled:cursor-not-allowed disabled:text-mist disabled:hover:bg-transparent";
-  return (
-    <div className="flex h-9 items-center rounded-sm border border-harbor-line bg-navy-800 has-[input:focus]:outline-2 has-[input:focus]:outline-offset-2 has-[input:focus]:outline-brass">
-      <button type="button" aria-label="One fewer guest" disabled={value <= 1} onClick={() => onChange(Math.max(1, value - 1))} className={step}><Minus className="size-4" aria-hidden /></button>
-      <input id={id} name="guests" inputMode="numeric" value={value}
-        onChange={(e) => { const v = parseInt(e.target.value.replace(/\D/g, ""), 10); onChange(Number.isNaN(v) ? 1 : Math.max(1, v)); }}
-        className="h-full min-w-0 flex-1 bg-transparent text-center text-base text-harbor tabular-nums focus:outline-none" />
-      <button type="button" aria-label="One more guest" onClick={() => onChange(value + 1)} className={step}><Plus className="size-4" aria-hidden /></button>
-    </div>
   );
 }

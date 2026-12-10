@@ -1,14 +1,14 @@
 // Route guards. In the real app every check runs on the server (handoff section 4); these mirror them in the UI.
 import * as React from "react";
-import { Navigate, useLocation } from "react-router";
+import { Navigate } from "react-router";
 import { useSession } from "./session";
 import { can, type Capability } from "@/lib/rules";
 import { ForbiddenPage } from "@/pages/system/StatusPages";
 
 export function RequireStaff({ children }: { children: React.ReactNode }) {
   const { session } = useSession();
-  const loc = useLocation();
-  if (!session) return <Navigate to="/login" replace state={{ from: loc.pathname }} />;
+  // No session (incl. just after sign-out) → the public landing page, which carries the Sign in link.
+  if (!session) return <Navigate to="/" replace />;
   if (session.mustChangePassword) return <Navigate to="/set-password" replace />;
   if (session.role === "PASSENGER") return <Navigate to="/portal" replace />;
   return <>{children}</>;
@@ -16,8 +16,7 @@ export function RequireStaff({ children }: { children: React.ReactNode }) {
 
 export function RequirePassenger({ children }: { children: React.ReactNode }) {
   const { session } = useSession();
-  const loc = useLocation();
-  if (!session) return <Navigate to="/login" replace state={{ from: loc.pathname }} />;
+  if (!session) return <Navigate to="/" replace />;
   if (session.mustChangePassword) return <Navigate to="/set-password" replace />;
   if (session.role !== "PASSENGER") return <Navigate to="/staff" replace />;
   return <>{children}</>;

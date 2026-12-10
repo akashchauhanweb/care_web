@@ -14,6 +14,15 @@ export const STATEROOM_PHOTOS: Record<number, string | undefined> = {
   6: "media/photos/stateroom-inside.jpg",
   7: "media/photos/stateroom-studio.jpg",
 };
+/** The seven stateroom type names, mapped to the photo above. The catalog API returns real
+ * stateroom-type ids (not these 1-7 photo slots), so match a type to its photo by name. */
+const PHOTO_SLOT_BY_TYPE_NAME: Record<string, number> = {
+  "The Haven Suite": 1, "Club Balcony Suite": 2, "Family Large Balcony": 3,
+  "Family Balcony": 4, "Oceanview window": 5, "Inside stateroom": 6, "Studio stateroom": 7,
+};
+export const photoForType = (typeName: string): string | undefined =>
+  STATEROOM_PHOTOS[PHOTO_SLOT_BY_TYPE_NAME[typeName] ?? -1];
+
 /** Venue photos by key. These are cut portrait, already framed on the subject, so the flick cards centre them. */
 export const VENUE_PHOTOS: Record<string, string | undefined> = {
   dining: "media/photos/venue-dining-room.jpg",

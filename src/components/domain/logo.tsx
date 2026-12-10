@@ -7,8 +7,12 @@ export function Mark({ className, title }: { className?: string; title?: string 
   return (
     <svg viewBox="0 0 64 64" className={className} role={title ? "img" : undefined} aria-hidden={title ? undefined : true}>
       {title ? <title>{title}</title> : null}
-      <path fill="currentColor" fillRule="evenodd" d={MARK_FILL} />
-      <path fill="none" stroke="currentColor" strokeWidth={3.4} strokeLinecap="round" d={MARK_STROKE} />
+      {/* The artwork sits ~y11–60 (optical centre ~35.5, not 32), so it reads low in a square box.
+          Shift it up to centre it in the viewBox, so a row's items-center aligns it with the wordmark. */}
+      <g transform="translate(0 -3.5)">
+        <path fill="currentColor" fillRule="evenodd" d={MARK_FILL} />
+        <path fill="none" stroke="currentColor" strokeWidth={3.4} strokeLinecap="round" d={MARK_STROKE} />
+      </g>
     </svg>
   );
 }
@@ -25,7 +29,7 @@ export function Logo({ variant = "navy", size = "md", className }: { variant?: V
   return (
     <span className={cn("inline-flex items-center gap-2.5", className)} aria-label="CARE Cruise" role="img">
       <Mark className={cn(s[0], c.mark, "shrink-0")} />
-      <span className="inline-flex items-baseline gap-2 leading-none" aria-hidden>
+      <span className="inline-flex translate-y-[3px] items-baseline gap-2 leading-none" aria-hidden>
         <span className={cn("font-display tracking-wordmark", s[1], c.care)}>CARE</span>
         <span className={cn("font-medium", s[2], c.cruise)}>Cruise</span>
       </span>

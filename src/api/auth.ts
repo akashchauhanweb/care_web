@@ -1,6 +1,6 @@
 // Auth calls and the Session they produce. The backend returns the account type, permission level, display
 // name and (for guests) their passenger id; we fold account type + permission level into the UI's single Role.
-import type { Role } from "@/mock/types";
+import type { Gender, Role } from "@/mock/types";
 import { api, setToken } from "./client";
 
 export interface Session {
@@ -39,6 +39,30 @@ export async function login(username: string, password: string): Promise<Session
   const r = await api.post<AuthResponse & { access_token: string }>("/auth/login", { username, password });
   setToken(r.access_token);
   return toSession(r, username);
+}
+
+/** The master-record fields a guest supplies to self-register, plus the password they choose. */
+export interface RegisterPayload {
+  first_name: string;
+  last_name: string;
+  date_of_birth: string;
+  gender: Gender;
+  nationality: string;
+  email: string;
+  phone: string;
+  street_address: string;
+  city: string;
+  state?: string;
+  country: string;
+  postal_code?: string;
+  password: string;
+}
+
+/** Self sign-up; on success the bearer token is stored and the new guest's Session returned. */
+export async function register(payload: RegisterPayload): Promise<Session> {
+  const r = await api.post<AuthResponse & { access_token: string }>("/auth/register", payload);
+  setToken(r.access_token);
+  return toSession(r, payload.email);
 }
 
 /** Restore the Session for a stored token (returns null if the token is missing or rejected). */

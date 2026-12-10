@@ -126,7 +126,7 @@ export function SetPasswordPage() {
 
         <Button type="submit" size="xl" variant="primary" loading={busy} className="mt-2 w-full">{busy ? "Saving" : "Save and continue"}</Button>
       </form>
-      <button type="button" onClick={() => { signOut(); nav("/login"); }} className="mt-6 text-base text-sea underline-offset-4 hover:underline">Sign out instead</button>
+      <button type="button" onClick={() => { signOut(); nav("/"); }} className="mt-6 text-base text-sea underline-offset-4 hover:underline">Sign out instead</button>
     </AuthLayout>
   );
 }

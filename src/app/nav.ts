@@ -47,7 +47,7 @@ export const staffNav: NavSection[] = [
 ];
 
 export const portalNav: NavItem[] = [
-  { to: "/portal", label: "My voyage", icon: Anchor, phase: 9, will: ["Countdown, ship and itinerary", "Trip switcher when you have more than one voyage"] },
+  { to: "/portal", label: "Overview", icon: Anchor, phase: 9, will: ["Countdown, ship and itinerary", "Trip switcher when you have more than one voyage"] },
   { to: "/portal/cabin", label: "Cabin", icon: BedDouble, phase: 9, will: ["Your cabin, deck and cabin mates"] },
   { to: "/portal/packages", label: "Packages and dining", icon: Utensils, phase: 9, will: ["Your packages and the venues they open", "Restaurant hours by deck"] },
   { to: "/portal/entertainment", label: "Entertainment", icon: PartyPopper, phase: 9, will: ["Your group’s reservations and who is included"] },

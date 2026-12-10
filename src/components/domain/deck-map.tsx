@@ -135,7 +135,6 @@ export function DeckMap({ cabins, onToggle, surface = "staff", title, className,
             ref={gridRef}
             role="group"
             aria-label="Deck plan"
-            onMouseLeave={() => setPeekId(undefined)}
             className="relative grid gap-1.5"
             style={{ gridTemplateColumns: `repeat(2, minmax(0,1fr)) 8px repeat(${sideCols}, minmax(0,1fr)) 8px repeat(2, minmax(0,1fr))`, gridTemplateRows: `repeat(${rows}, 40px)` }}
           >
@@ -219,16 +218,19 @@ function CabinPeek({ cabin, wide, pricing = true }: { cabin?: DeckCabin; wide?: 
     </div>
   );
   return (
-    <div className="w-60 shrink-0 self-start rounded-md border border-rule bg-surface p-4" aria-live="polite">
+    // Fixed width AND a reserved min-height so moving the pointer between cabins of different
+    // types never changes the panel's size — a size change here reflows the whole row (U6 jitter).
+    // Every spec row is always rendered (dash when a cabin lacks the figure) for the same reason.
+    <div className="w-60 min-h-[20rem] shrink-0 self-start rounded-md border border-rule bg-surface p-4" aria-live="polite">
       <p className="text-xs text-muted">Cabin</p>
       <p className="font-mono text-xl font-medium text-ink">{cabin.room.cabinNumber}</p>
       <p className="mt-1 text-base text-ink">{typeName}</p>
       <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 text-sm">
         <dt className="text-muted">Location</dt><dd className="text-ink">{titleCase(cabin.room.location)}</dd>
         <dt className="text-muted">Deck</dt><dd className="tabular-nums text-ink">{cabin.room.deckNumber}</dd>
-        {beds != null ? (<><dt className="text-muted">Beds, 5+</dt><dd className="tabular-nums text-ink">{beds}</dd></>) : null}
-        {sqft != null ? (<><dt className="text-muted">Size</dt><dd className="tabular-nums text-ink">{sqft} sq ft</dd></>) : null}
-        {balconies != null ? (<><dt className="text-muted">Balconies</dt><dd className="tabular-nums text-ink">{balconies}</dd></>) : null}
+        <dt className="text-muted">Beds, 5+</dt><dd className="tabular-nums text-ink">{beds ?? "—"}</dd>
+        <dt className="text-muted">Size</dt><dd className="tabular-nums text-ink">{sqft != null ? `${sqft} sq ft` : "—"}</dd>
+        <dt className="text-muted">Balconies</dt><dd className="tabular-nums text-ink">{balconies ?? "—"}</dd>
         {pricing ? (<>
           <dt className="text-muted">Per night</dt><dd className="tabular-nums text-ink">{cabin.price != null ? money(cabin.price) : "Not priced"}</dd>
           {/* Always rendered in the pricing view so the panel keeps a constant height as the pointer moves between

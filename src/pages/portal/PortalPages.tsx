@@ -60,16 +60,20 @@ function WithVoyage({ children }: { children: (v: VoyageDetail) => React.ReactNo
   const { summary, detail, loading, error, reload } = usePortalVoyage();
   if (!detail && loading) return <PortalLoading />;
   if (!detail && error) return <ErrorState title="Couldn’t load your voyage" body={error} onRetry={reload} />;
-  if (!summary || !detail) return <EmptyState title="No upcoming voyage" body="When a CARE agent books a voyage for you, its details appear here. To book, contact your agent." action={<Button asChild size="sm" variant="secondary"><Link to="/">CARE Cruise home</Link></Button>} />;
+  if (!summary || !detail) return <EmptyState title="No voyages yet" body="Browse our voyages, pick your cabin and book it yourself — it only takes a minute." action={<Button asChild size="sm" variant="primary"><Link to="/portal/explore">Browse voyages</Link></Button>} />;
   return <>{children(detail)}</>;
 }
 
 // ================= My voyage =================
 export function MyVoyagePage() {
   return <WithVoyage>{(v) => {
-    const first = [...v.itinerary].sort((a, b) => a.segmentSequence - b.segmentSequence)[0];
+    const sorted = [...v.itinerary].sort((a, b) => a.segmentSequence - b.segmentSequence);
+    const first = sorted[0];
+    const last = sorted[sorted.length - 1];
     const startDate = first?.departureDatetime ?? null;
+    const endDate = last?.arrivalDatetime ?? last?.departureDatetime ?? startDate;
     const days = daysUntil(startDate);
+    const ended = daysUntil(endDate) < 0;
     const occ = v.cabin;
     const bal = v.account?.balanceDue ?? 0;
     const nextRes = v.reservations
@@ -85,8 +89,17 @@ export function MyVoyagePage() {
             <p className="mt-3 text-lead text-ink-2">Boarding {first ? `${first.portName}, ` : ""}{date(startDate ?? undefined)}{first?.departureDatetime ? `. The ship sails at ${clock(first.departureDatetime)}.` : "."}</p>
           </div>
           <div className="col-span-4 border-l border-rule pl-10">
-            <p className="font-display text-display leading-none text-ink tabular-nums"><Count value={Math.max(0, days)} /></p>
-            <p className="mt-2 text-base text-ink-2">{days > 0 ? (days === 1 ? "day to go" : "days to go") : "You are at sea"}</p>
+            {ended ? (
+              <>
+                <p className="font-display text-h1 leading-none text-ink">Sailed</p>
+                <p className="mt-2 text-base text-ink-2">This voyage has ended</p>
+              </>
+            ) : (
+              <>
+                <p className="font-display text-display leading-none text-ink tabular-nums"><Count value={Math.max(0, days)} /></p>
+                <p className="mt-2 text-base text-ink-2">{days > 0 ? (days === 1 ? "day to go" : "days to go") : "You are at sea"}</p>
+              </>
+            )}
           </div>
         </section>
 
