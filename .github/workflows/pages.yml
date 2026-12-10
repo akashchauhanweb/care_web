@@ -49,3 +49,35 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  # Pages has no edge cache, but the care-cdn CloudFront distribution in front of
+  # it does. Invalidate it so the new build is served immediately through the
+  # CloudFront URL instead of the cached copy. Auth is via GitHub OIDC - no AWS
+  # keys are stored. Skipped automatically if AWS_INVALIDATION_ROLE_ARN is unset,
+  # so this can never block the actual Pages deploy above.
+  invalidate-cloudfront:
+    needs: deploy
+    if: vars.AWS_INVALIDATION_ROLE_ARN != ''
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write   # request the OIDC token
+      contents: read
+    env:
+      CF_DISTRIBUTION_ID: E2NP7UDR01SW3G   # the care-cdn distribution
+    steps:
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_INVALIDATION_ROLE_ARN }}
+          aws-region: us-east-1   # CloudFront is a global service homed in us-east-1
+
+      - name: Invalidate CloudFront cache
+        run: |
+          id=$(aws cloudfront create-invalidation \
+            --distribution-id "$CF_DISTRIBUTION_ID" \
+            --paths "/*" \
+            --query 'Invalidation.Id' --output text)
+          echo "Created invalidation $id; waiting for it to complete..."
+          aws cloudfront wait invalidation-completed \
+            --distribution-id "$CF_DISTRIBUTION_ID" --id "$id"
+          echo "Invalidation $id completed."
