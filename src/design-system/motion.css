@@ -1,0 +1,87 @@
+/* Enter and exit animations for Radix data-state attributes.
+ * Durations and easings come from tokens. Exits run at about 65% of the enter.
+ * Reduced motion is handled globally in tokens.css (durations collapse). */
+
+@keyframes care-fade-in { from { opacity: 0 } to { opacity: 1 } }
+@keyframes care-fade-out { from { opacity: 1 } to { opacity: 0 } }
+@keyframes care-dialog-in { from { opacity: 0; transform: translate(-50%, -48%) scale(0.96) } to { opacity: 1; transform: translate(-50%, -50%) scale(1) } }
+@keyframes care-dialog-out { from { opacity: 1; transform: translate(-50%, -50%) scale(1) } to { opacity: 0; transform: translate(-50%, -49%) scale(0.98) } }
+@keyframes care-sheet-in { from { transform: translateX(100%) } to { transform: translateX(0) } }
+@keyframes care-sheet-out { from { transform: translateX(0) } to { transform: translateX(100%) } }
+@keyframes care-pop-in { from { opacity: 0; transform: translateY(4px) } to { opacity: 1; transform: translateY(0) } }
+@keyframes care-pop-out { from { opacity: 1 } to { opacity: 0 } }
+
+@layer components {
+  .anim-overlay[data-state="open"] { animation: care-fade-in var(--dur-long) var(--ease-out) }
+  .anim-overlay[data-state="closed"] { animation: care-fade-out 270ms var(--ease-in) }
+  .anim-dialog[data-state="open"] { animation: care-dialog-in var(--dur-long) var(--ease-out) }
+  .anim-dialog[data-state="closed"] { animation: care-dialog-out 270ms var(--ease-in) }
+  .anim-sheet[data-state="open"] { animation: care-sheet-in var(--dur-long) var(--ease-out) }
+  .anim-sheet[data-state="closed"] { animation: care-sheet-out 270ms var(--ease-in) }
+  .anim-pop[data-state="open"], .anim-pop[data-state="delayed-open"], .anim-pop[data-state="instant-open"] { animation: care-pop-in var(--dur-short) var(--ease-out) }
+  .anim-pop[data-state="closed"] { animation: care-pop-out 140ms var(--ease-in) }
+
+  /* Booked cabin hatch */
+  .hatch { background-image: repeating-linear-gradient(135deg, var(--color-paper-3) 0 4px, var(--color-paper-2) 4px 8px) }
+
+  /* Skeleton: static, no shimmer (design.md 5.4) */
+  .skeleton { background: var(--color-paper-3); border-radius: var(--radius-xs) }
+}
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+
+.lenis:not(.lenis-autoToggle).lenis-stopped {
+  overflow: clip;
+}
+
+.lenis [data-lenis-prevent],
+.lenis [data-lenis-prevent-wheel],
+.lenis [data-lenis-prevent-touch],
+.lenis [data-lenis-prevent-vertical],
+.lenis [data-lenis-prevent-horizontal] {
+  overscroll-behavior: contain;
+}
+
+.lenis.lenis-smooth iframe {
+  pointer-events: none;
+}
+
+.lenis.lenis-autoToggle {
+  transition-property: overflow;
+  transition-duration: 1ms;
+  transition-behavior: allow-discrete;
+}
+
+/* Footer port marquee: 60s loop, pauses on hover, focus and when the pause control is pressed */
+@keyframes care-marquee { from { transform: translateX(0) } to { transform: translateX(-50%) } }
+@layer components {
+  .marquee-track { animation: care-marquee 60s linear infinite }
+  .marquee:hover .marquee-track, .marquee:focus-within .marquee-track, .marquee[data-paused="true"] .marquee-track { animation-play-state: paused }
+  .fill-slot { border: 1px dashed var(--color-rule-strong); border-radius: var(--radius-xs); padding: 0 8px; color: var(--color-muted) }
+}
+@media (prefers-reduced-motion: reduce) { .marquee-track { animation: none } }
+
+/* Printable statement: only the statement prints, on plain paper (design.md 5.5) */
+@media print {
+  @page { margin: 16mm; }
+  body * { visibility: hidden; }
+  .statement, .statement * { visibility: visible; }
+  .statement { position: absolute; inset: 0 auto auto 0; width: 100%; border: 0; box-shadow: none; padding: 0; }
+  html, body { background: var(--color-surface); }
+}
+
+/* Focus rings appear instantly (Floor 3). Tailwind's transition-colors also eases outline-color, so on focus
+   the transition list drops outline. Unlayered so it wins over utilities. */
+:focus-visible {
+  transition-property: color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform;
+}
+
+/* Send Hello: the text lifts off as a paper plane (landing contact sheet) */
+@keyframes send-flight {
+  0% { opacity: 0; transform: translate(0, -50%) scale(0.7); }
+  18% { opacity: 1; }
+  100% { opacity: 0; transform: translate(240%, -190%) scale(1.15) rotate(12deg); }
+}
+.send-flight { animation: send-flight 0.62s cubic-bezier(0.4, 0, 0.2, 1) both; }

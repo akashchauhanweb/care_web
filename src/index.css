@@ -1,0 +1,7 @@
+/* Scan only src: the docs quote forbidden classes as examples and must not reach the build */
+@import "tailwindcss" source(".");
+@import "@fontsource/castoro/400.css";
+@import "@fontsource-variable/hanken-grotesk/index.css";
+@import "@fontsource-variable/jetbrains-mono/index.css";
+@import "./design-system/tokens.css";
+@import "./design-system/motion.css";
