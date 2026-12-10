@@ -2,7 +2,7 @@
 // the sidebar hides what a role cannot use, and the route guard returns 403 if someone goes there anyway.
 import {
   LayoutDashboard, CalendarPlus, Users, UsersRound, ClipboardCheck, Route, Tags, Ship, MapPin, BedDouble,
-  Ticket, Package, UserCog, KeyRound, Anchor, Utensils, PartyPopper, Receipt, UserRound, Wallet, BarChart3, type LucideIcon,
+  Ticket, Package, UserCog, KeyRound, Anchor, Utensils, PartyPopper, Receipt, UserRound, Wallet, BarChart3, ScrollText, type LucideIcon,
 } from "lucide-react";
 import type { Capability } from "@/lib/rules";
 
@@ -42,6 +42,7 @@ export const staffNav: NavSection[] = [
   ] },
   { title: "Analytics", items: [
     { to: "/staff/insights", label: "Insights", icon: BarChart3, cap: "viewInsights", phase: 6, will: ["Cabin fill, collections, guest mix and demand", "Business Analytics: questions with their SQL and results"] },
+    { to: "/staff/audit", label: "Audit log", icon: ScrollText, cap: "viewInsights", phase: 6, will: ["Every security-sensitive event: payments and voids, account and password changes, logins, wallet activity", "Two capture layers: app handlers and database triggers", "Filter by source, action, actor, target and date"] },
   ] },
 ];
 

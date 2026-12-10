@@ -18,6 +18,7 @@ import { PassengerLogins } from "@/pages/staff/admin/PassengerLogins";
 import { EntertainmentPage, PackagesPage, PortsPage, StateroomTypesPage } from "@/pages/staff/admin/Catalogs";
 import { ShipBuilderPage, ShipsPage } from "@/pages/staff/admin/Ships";
 import { InsightsPage } from "@/pages/staff/admin/Insights";
+import { AuditLogPage } from "@/pages/staff/admin/AuditLog";
 import { TripsPage } from "@/pages/staff/planner/Trips";
 import { TripEditorPage } from "@/pages/staff/planner/TripEditor";
 import { CabinPricingPage } from "@/pages/staff/planner/CabinPricing";
@@ -55,6 +56,7 @@ const SCREENS: Record<string, ReactNode> = {
   "/staff/groups": <GroupsPage />,
   "/staff/check-in": <CheckInPage />,
   "/staff/insights": <InsightsPage />,
+  "/staff/audit": <AuditLogPage />,
 };
 
 function StaffHome() {
