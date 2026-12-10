@@ -3,6 +3,17 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!--
+      Content Security Policy (defense-in-depth; the app is already structurally
+      XSS-safe — D-040). 'unsafe-inline' is required for script/style because the
+      production build is a single inlined bundle (viteSingleFile). All assets are
+      self-hosted; the only cross-origin call is the API. frame-ancestors is set as
+      a real header via CloudFront (it is ignored inside a <meta> CSP).
+    -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://1t2n6crh4a.execute-api.us-east-2.amazonaws.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'"
+    />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <title>CARE Cruise</title>
     <meta name="description" content="CARE Cruise booking system UI mockup: staff console, trip planning, booking desk and passenger portal." />
