@@ -35,7 +35,7 @@ export const stateroomTypes: T.StateroomType[] = [
   { stateroomTypeId: 4, typeName: "Family Balcony", sizeSqft: 240, numBeds: 4, numBathrooms: 1, numBalconies: 1 },
   { stateroomTypeId: 5, typeName: "Oceanview", sizeSqft: 180, numBeds: 2, numBathrooms: 1, numBalconies: 0 },
   { stateroomTypeId: 6, typeName: "Inside", sizeSqft: 150, numBeds: 2, numBathrooms: 1, numBalconies: 0 },
-  { stateroomTypeId: 7, typeName: "Studio", sizeSqft: 100, numBeds: 1, numBathrooms: 1, numBalconies: 0 },
+  { stateroomTypeId: 7, typeName: "Studio stateroom", sizeSqft: 150, numBeds: 1, numBathrooms: 1, numBalconies: 0 },
 ];
 
 export const entertainment: T.Entertainment[] = [

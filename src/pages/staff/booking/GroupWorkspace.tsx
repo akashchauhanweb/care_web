@@ -322,7 +322,7 @@ function Entertainment({ groupId }: { groupId: number }) {
       {members.length ? (
         <aside className="self-start rounded-md border border-rule bg-surface p-5">
           <h2 className="mb-3 text-md font-medium text-ink">Reserve an activity</h2>
-          <ReservationForm tripId={g.tripId} members={members} onSubmit={(d) => run(() => api.post(`/groups/${groupId}/reservations`, { entertainment_id: d.entertainmentId, reservation_datetime: d.datetime ?? null, passenger_ids: d.passengerIds }), "Activity reserved")} />
+          <ReservationForm tripId={g.tripId} members={members} reservedIds={res.map((r) => r.entertainmentId)} onSubmit={(drafts) => run(() => Promise.all(drafts.map((d) => api.post(`/groups/${groupId}/reservations`, { entertainment_id: d.entertainmentId, reservation_datetime: d.datetime ?? null, passenger_ids: d.passengerIds }))), drafts.length > 1 ? "Activities reserved" : "Activity reserved")} />
         </aside>
       ) : null}
       <Dialog open={removing !== null} onOpenChange={(o) => !o && setRemoving(null)}>

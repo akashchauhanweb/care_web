@@ -8,8 +8,9 @@ import { cn } from "@/lib/cn";
 
 export type CabinStatus = "available" | "selected" | "booked" | "unpriced" | "locked";
 export interface DeckCabin { room: Stateroom; status: CabinStatus; price?: number; extra?: number; note?: string;
-  /** The type name, supplied directly when there is no global store to look it up in (the passenger portal). */
-  typeName?: string }
+  /** The type name and specs, supplied directly when there is no global store to look them up in — the passenger
+   *  portal and the public landing page, which don't load the staff data store (and must not depend on it). */
+  typeName?: string; beds?: number; sqft?: number; balconies?: number }
 
 const locFill: Record<Location, string> = {
   FORWARD: "bg-loc-forward text-ink", AFTER: "bg-loc-after text-ink", LEFT: "bg-loc-left text-ink", RIGHT: "bg-loc-right text-white",
@@ -141,7 +142,7 @@ export function DeckMap({ cabins, onToggle, surface = "staff", title, className,
               const p = pos.get(c.room.stateroomId)!;
               const id = c.room.stateroomId;
               const canClick = interactive.includes(c.status);
-              const typeName = c.typeName ?? stateroomType(c.room.stateroomTypeId).typeName;
+              const typeName = c.typeName ?? stateroomType(c.room.stateroomTypeId)?.typeName ?? "Stateroom";
               return (
                 <button
                   key={id}
@@ -198,13 +199,19 @@ function Legend({ surface, selectable, selectedLabel }: { surface: "staff" | "po
 
 function CabinPeek({ cabin, wide }: { cabin?: DeckCabin; wide?: boolean }) {
   if (!cabin) return wide ? <p className="text-sm text-muted">Point at or focus a cabin to see its details.</p> : <div className="w-60 shrink-0" />;
+  // Prefer specs supplied on the cabin (portal/landing); fall back to the store, which only the staff app fills.
+  // The store is shared and mutable, so a lookup can miss on surfaces that don't own it — never dereference it raw.
   const t = stateroomType(cabin.room.stateroomTypeId);
+  const typeName = cabin.typeName ?? t?.typeName ?? "Stateroom";
+  const beds = t?.numBeds ?? cabin.beds;
+  const sqft = t?.sizeSqft ?? cabin.sqft;
+  const balconies = t?.numBalconies ?? cabin.balconies;
   if (wide) return (
     <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1 rounded-md border border-rule bg-surface px-4 py-3 text-sm" aria-live="polite">
       <span className="font-mono text-md font-medium text-ink">{cabin.room.cabinNumber}</span>
-      <span className="text-ink">{t.typeName}</span>
+      <span className="text-ink">{typeName}</span>
       <span className="text-ink-2">{titleCase(cabin.room.location)}, deck {cabin.room.deckNumber}</span>
-      <span className="text-ink-2 tabular-nums">{t.numBeds} bed{t.numBeds === 1 ? "" : "s"}, {t.sizeSqft} sq ft</span>
+      {beds != null && sqft != null ? <span className="text-ink-2 tabular-nums">{beds} bed{beds === 1 ? "" : "s"}, {sqft} sq ft</span> : null}
       <span className="text-ink tabular-nums">{cabin.price != null ? `${money(cabin.price)} a night` : "Not priced"}{cabin.extra ? `, +${money(cabin.extra)} a guest` : ""}</span>
     </div>
   );
@@ -212,13 +219,13 @@ function CabinPeek({ cabin, wide }: { cabin?: DeckCabin; wide?: boolean }) {
     <div className="w-60 shrink-0 self-start rounded-md border border-rule bg-surface p-4" aria-live="polite">
       <p className="text-xs text-muted">Cabin</p>
       <p className="font-mono text-xl font-medium text-ink">{cabin.room.cabinNumber}</p>
-      <p className="mt-1 text-base text-ink">{t.typeName}</p>
+      <p className="mt-1 text-base text-ink">{typeName}</p>
       <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 text-sm">
         <dt className="text-muted">Location</dt><dd className="text-ink">{titleCase(cabin.room.location)}</dd>
         <dt className="text-muted">Deck</dt><dd className="tabular-nums text-ink">{cabin.room.deckNumber}</dd>
-        <dt className="text-muted">Beds, 5+</dt><dd className="tabular-nums text-ink">{t.numBeds}</dd>
-        <dt className="text-muted">Size</dt><dd className="tabular-nums text-ink">{t.sizeSqft} sq ft</dd>
-        <dt className="text-muted">Balconies</dt><dd className="tabular-nums text-ink">{t.numBalconies}</dd>
+        {beds != null ? (<><dt className="text-muted">Beds, 5+</dt><dd className="tabular-nums text-ink">{beds}</dd></>) : null}
+        {sqft != null ? (<><dt className="text-muted">Size</dt><dd className="tabular-nums text-ink">{sqft} sq ft</dd></>) : null}
+        {balconies != null ? (<><dt className="text-muted">Balconies</dt><dd className="tabular-nums text-ink">{balconies}</dd></>) : null}
         <dt className="text-muted">Per night</dt><dd className="tabular-nums text-ink">{cabin.price != null ? money(cabin.price) : "Not priced"}</dd>
         {cabin.extra ? (<><dt className="text-muted">Per guest</dt><dd className="tabular-nums text-ink">+{money(cabin.extra)}</dd></>) : null}
       </dl>

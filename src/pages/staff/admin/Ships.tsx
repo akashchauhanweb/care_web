@@ -23,7 +23,7 @@ import { NotFoundPage } from "@/pages/system/StatusPages";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Checkbox, ChoiceRow, Switch } from "@/components/ui/choice";
+import { Switch } from "@/components/ui/choice";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog";
 import { Sheet, SheetBody, SheetClose, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -39,10 +39,15 @@ export function ShipsPage() {
   const run = useWrite();
   const [creating, setCreating] = React.useState(false);
   const [name, setName] = React.useState("");
-  const [useDefault, setUseDefault] = React.useState(true);
+  const [source, setSource] = React.useState<string>("empty");
   const [tried, setTried] = React.useState(false);
   const taken = db.ships.some((s) => s.shipName.toLowerCase() === name.trim().toLowerCase());
   const err = !name.trim() ? "Enter a ship name." : taken ? "Another ship already has this name." : undefined;
+  // Layout sources: locked ships only — a configuration proven on real trips.
+  const lockedShips = db.ships.filter((s) => isShipLocked(s.shipId));
+  React.useEffect(() => {
+    if (creating) setSource(lockedShips[0] ? String(lockedShips[0].shipId) : "empty");
+  }, [creating]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function create() {
     setTried(true);
@@ -51,7 +56,7 @@ export function ShipsPage() {
     const ok = await run(async () => {
       const res = await api.post<{ ship_id: number }>("/admin/ships", { ship_name: name.trim() });
       newId = res.ship_id;
-      if (useDefault) await api.post(`/admin/ships/${newId}/default-layout`);
+      if (source !== "empty") await api.post(`/admin/ships/${newId}/default-layout`, { source_ship_id: Number(source) });
     }, "Ship created");
     if (ok) { setCreating(false); setName(""); setTried(false); nav(`/staff/ships/${newId}`); }
   }
@@ -90,7 +95,17 @@ export function ShipsPage() {
           <DialogDescription>You can change its layout until its first trip is scheduled.</DialogDescription>
           <form className="mt-5" noValidate onSubmit={(e) => { e.preventDefault(); create(); }}>
             <Field id="ship-name" label="Ship name" error={tried || (name && taken) ? err : undefined}><Input value={name} onChange={(e) => setName(e.target.value)} placeholder="CARE Solstice" autoFocus /></Field>
-            <ChoiceRow control={<Checkbox checked={useDefault} onCheckedChange={(v) => setUseDefault(v === true)} />} hint="Copies the cabins, entertainment units and restaurants of an existing ship">Start from the standard layout</ChoiceRow>
+            <div className="mt-4">
+              <Field id="ship-layout" label="Copy a layout" helper="Start from a locked ship — a layout already proven on real trips — or build it yourself.">
+                <Select value={source} onValueChange={setSource}>
+                  <SelectTrigger id="ship-layout"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {lockedShips.map((s) => <SelectItem key={s.shipId} value={String(s.shipId)}>{s.shipName} — {db.staterooms.filter((r) => r.shipId === s.shipId).length} cabins</SelectItem>)}
+                    <SelectItem value="empty">Empty — I’ll build it</SelectItem>
+                  </SelectContent>
+                </Select>
+              </Field>
+            </div>
             <DialogFooter><DialogClose asChild><Button variant="ghost">Cancel</Button></DialogClose><Button type="submit" variant="primary">Create ship</Button></DialogFooter>
           </form>
         </DialogContent>

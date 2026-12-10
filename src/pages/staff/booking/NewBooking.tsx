@@ -238,7 +238,7 @@ export function NewBookingPage() {
                 </ul>
               )}
             </div>
-            <aside className="self-start rounded-md border border-rule bg-surface p-5"><h3 className="mb-3 text-md font-medium text-ink">Reserve an activity</h3><ReservationForm tripId={d.tripId} members={d.members} onSubmit={(r) => set({ reservations: [...d.reservations, r] })} /></aside>
+            <aside className="self-start rounded-md border border-rule bg-surface p-5"><h3 className="mb-3 text-md font-medium text-ink">Reserve an activity</h3><ReservationForm tripId={d.tripId} members={d.members} reservedIds={d.reservations.map((r) => r.entertainmentId)} onSubmit={(rs) => setD((x) => ({ ...x, reservations: [...x.reservations, ...rs] }))} /></aside>
           </div>
         ) : null}
 

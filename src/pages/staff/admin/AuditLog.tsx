@@ -16,7 +16,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TBody, Td, Th, THead, Tr } from "@/components/ui/table";
 import { Tag, type Tone } from "@/components/ui/misc";
 
-const PAGE_SIZE = 50;
+const PAGE_SIZE = 30;
 
 interface Filters {
   source: string;

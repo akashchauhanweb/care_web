@@ -9,7 +9,7 @@ import { api } from "@/api/client";
 import { useWrite } from "@/app/use-write";
 import { date } from "@/lib/format";
 import { PageHeader } from "@/components/domain/page-header";
-import { SearchBox, TableFrame, Toolbar } from "@/components/domain/table-tools";
+import { SearchBox, TableFrame, Toolbar, usePaged, Pager } from "@/components/domain/table-tools";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog";
 import { Table, TBody, Td, Th, THead, Tr } from "@/components/ui/table";
@@ -35,6 +35,7 @@ export function PassengerLogins() {
     return { p, a };
   }).filter(({ p, a }) => (show === "all" || (show === "with" ? !!a : !a)) && (!q || `${p.firstName} ${p.lastName} ${p.email}`.toLowerCase().includes(q.toLowerCase())))
     .sort((x, y) => x.p.lastName.localeCompare(y.p.lastName) || x.p.firstName.localeCompare(y.p.firstName));
+  const paged = usePaged(rows);
   const target = confirming ? db.passengers.find((p) => p.passengerId === confirming) : undefined;
 
   async function create() {
@@ -54,11 +55,11 @@ export function PassengerLogins() {
         </Select>
       </Toolbar>
       {rows.length === 0 ? <EmptyState title="No passengers match" body="Change the search or the filter." action={<Button size="sm" variant="secondary" onClick={() => setParams({}, { replace: true })}>Clear filters</Button>} /> : (
-      <TableFrame footer={`${db.passengerAccounts.length} of ${db.passengers.length} passengers have a login`}>
+      <TableFrame footer={<Pager paged={paged} noun="passenger" />}>
         <Table>
           <THead><tr><Th>Passenger</Th><Th>Username</Th><Th>Date of birth</Th><Th>Login</Th><Th>Created</Th><Th className="w-48"><span className="sr-only">Actions</span></Th></tr></THead>
           <TBody>
-            {rows.map(({ p, a }) => (
+            {paged.slice.map(({ p, a }) => (
               <Tr key={p.passengerId}>
                 <Td className="font-medium">{p.firstName} {p.lastName}</Td>
                 <Td className="font-mono text-sm">{a ? a.username : <span className="text-muted">{p.email}</span>}</Td>

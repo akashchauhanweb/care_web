@@ -1,6 +1,7 @@
 // Sign in for staff and passengers (handoff section 4). Passengers use their booking email; staff use their username.
 // Talks to the real API: the server checks the password and returns the session. The demo accounts below are the
-// seeded logins (scripts/seed_data.py) — handy for the demo, same credentials the server expects.
+// seeded logins (scripts/seed_demo_v2.py + scripts/seed_demo_accounts.py) — handy for the demo, same credentials the
+// server expects. Passenger passwords are the date of birth, ddmmyyyy.
 import * as React from "react";
 import { useNavigate, Navigate } from "react-router";
 import { ChevronDown } from "lucide-react";
@@ -15,7 +16,9 @@ import { AuthLayout } from "./AuthLayout";
 
 const demo = [
   { login: "admin@care.test", pw: "Admin#12345", note: "Admin" },
-  { login: "agent1@care.test", pw: "Agent#12345", note: "Booking agent" },
+  { login: "yun.agent", pw: "Admin#123456", note: "Staff, trips and bookings" },
+  { login: "agent1@care.test", pw: "Agent#123456", note: "Booking agent" },
+  { login: "ben.okafor43@example.com", pw: "19121963", note: "Passenger, CARE Aurora booking" },
   { login: "marina.delgado0@example.com", pw: "25091988", note: "Passenger, first sign-in" },
 ];
 

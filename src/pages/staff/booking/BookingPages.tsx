@@ -12,7 +12,7 @@ import { date, dateRange, dateTime, money, TODAY_ISO } from "@/lib/format";
 import { PageHeader } from "@/components/domain/page-header";
 import { Stat, StatRow } from "@/components/domain/stat";
 import { EmptyState } from "@/components/domain/states";
-import { SearchBox, TableFrame, Toolbar, useSort, RowAction } from "@/components/domain/table-tools";
+import { SearchBox, TableFrame, Toolbar, useSort, RowAction, usePaged, Pager } from "@/components/domain/table-tools";
 import { Money } from "@/components/domain/money";
 import { PassengerDrawer, findByContact, paxLine } from "@/components/booking/passenger";
 import { Button } from "@/components/ui/button";
@@ -108,6 +108,7 @@ export function PassengersPage() {
   const sort = useSort<"name" | "age">("name");
   const list = q.trim().length >= 2 ? findByContact(q) : db.passengers;
   const rows = sort.sort(list, (p, k) => (k === "name" ? `${p.lastName} ${p.firstName}` : ageOn(p.dateOfBirth)));
+  const paged = usePaged(rows);
   return (
     <div>
       <PageHeader title="Passengers" context="The master directory. One record per person, matched by email or phone." actions={<Button variant="primary" onClick={() => setEditing("new")}><Plus aria-hidden />New passenger</Button>} />
@@ -115,11 +116,11 @@ export function PassengersPage() {
       {rows.length === 0 ? (
         <EmptyState title={`No passengers match “${q}”`} body="Check the email or phone, or create a new passenger. Email and phone must be unique, so returning guests are never duplicated." action={<Button size="sm" variant="primary" onClick={() => setEditing("new")}>Create passenger</Button>} />
       ) : (
-        <TableFrame footer={`${rows.length} of ${db.passengers.length} passengers`}>
+        <TableFrame footer={<Pager paged={paged} noun="passenger" />}>
           <Table>
             <THead><tr><SortTh dir={sort.dirFor("name")} onSort={() => sort.toggle("name")}>Name</SortTh><Th>Email</Th><Th>Phone</Th><SortTh align="right" dir={sort.dirFor("age")} onSort={() => sort.toggle("age")}>Age</SortTh><Th>Nationality</Th><Th>Groups</Th><Th>Portal</Th></tr></THead>
             <TBody>
-              {rows.map((p) => {
+              {paged.slice.map((p) => {
                 const gs = db.groupMembers.filter((m) => m.passengerId === p.passengerId).map((m) => db.guestGroups.find((g) => g.groupId === m.groupId)!);
                 const acct = db.passengerAccounts.some((a) => a.passengerId === p.passengerId);
                 return (
@@ -153,6 +154,7 @@ export function GroupsPage() {
     .filter(({ g, st }) => (tripF === "ALL" || g.tripId === Number(tripF)) && (statusF === "ALL" || g.status === statusF) && (balF === "all" || st.balance > 0) &&
       (!q || `${g.groupName} ${db.groupMembers.filter((m) => m.groupId === g.groupId).map((m) => paxLine(m.passengerId).name).join(" ")}`.toLowerCase().includes(q.toLowerCase()))),
   (r, k) => (k === "name" ? r.g.groupName : k === "balance" ? r.st.balance : tripSummary(r.g.tripId).startDate ?? ""));
+  const paged = usePaged(rows);
   return (
     <div>
       <PageHeader title="Groups" context="Booking parties. Each group belongs to one trip." actions={<Button asChild variant="primary"><Link to="/staff/bookings/new"><CalendarPlus aria-hidden />New booking</Link></Button>} />
@@ -169,11 +171,11 @@ export function GroupsPage() {
         <label className="flex items-center gap-2 text-base text-ink-2"><Switch checked={balF === "due"} onCheckedChange={(v) => set("balance", v ? "due" : "all", "all")} />Balance due only</label>
       </Toolbar>
       {rows.length === 0 ? <EmptyState title="No groups match" body="Change the filters, or start a new booking." action={<Button asChild size="sm" variant="primary"><Link to="/staff/bookings/new">New booking</Link></Button>} /> : (
-        <TableFrame footer={`${rows.length} groups`}>
+        <TableFrame footer={<Pager paged={paged} noun="group" />}>
           <Table>
             <THead><tr><SortTh dir={sort.dirFor("name")} onSort={() => sort.toggle("name")}>Group</SortTh><SortTh dir={sort.dirFor("trip")} onSort={() => sort.toggle("trip")}>Voyage</SortTh><Th>Lead</Th><Th align="right">Guests</Th><Th align="right">Cabins</Th><SortTh align="right" dir={sort.dirFor("balance")} onSort={() => sort.toggle("balance")}>Balance</SortTh><Th>Status</Th></tr></THead>
             <TBody>
-              {rows.map(({ g, st, lead }) => (
+              {paged.slice.map(({ g, st, lead }) => (
                 <Tr key={g.groupId} muted={g.status === "CANCELLED"} className="cursor-pointer" onClick={() => nav(`/staff/groups/${g.groupId}`)}>
                   <Td><RowAction to={`/staff/groups/${g.groupId}`}>{g.groupName}</RowAction></Td>
                   <Td>{db.trips.find((t) => t.tripId === g.tripId)?.tripName}<span className="block text-sm text-muted">{date(tripSummary(g.tripId).startDate)}</span></Td>
@@ -199,26 +201,37 @@ export function CheckInPage() {
   const trips = db.trips.filter((t) => t.status === "ON_SALE");
   const tripId = Number(params.get("trip") ?? trips[0]?.tripId);
   const pendingOnly = params.get("pending") === "1";
+  const q = (params.get("q") ?? "").trim().toLowerCase();
   const res = db.entReservations.filter((r) => { const g = db.guestGroups.find((x) => x.groupId === r.groupId)!; return g.tripId === tripId && g.status === "ACTIVE"; })
     .sort((a, b) => (a.reservationDatetime ?? "9").localeCompare(b.reservationDatetime ?? "9"));
+  // Filter by the search box: match an activity, group or guest name. When only a guest
+  // name matches, narrow that card to the matching guests so long lists stay scannable.
+  const visible = res.map((r) => {
+    const e = db.entertainment.find((x) => x.entertainmentId === r.entertainmentId)!;
+    const g = db.guestGroups.find((x) => x.groupId === r.groupId)!;
+    const headerMatch = !q || e.entertainmentName.toLowerCase().includes(q) || g.groupName.toLowerCase().includes(q);
+    let guests = db.entReservationGuests.filter((x) => x.reservationId === r.reservationId && (!pendingOnly || !x.checkedInAt));
+    if (q && !headerMatch) guests = guests.filter((x) => paxLine(x.passengerId).name.toLowerCase().includes(q));
+    return { r, e, g, guests };
+  }).filter((v) => v.guests.length);
+  const setParam = (key: string, val: string) => { const n = new URLSearchParams(params); val ? n.set(key, val) : n.delete(key); setParams(n, { replace: true }); };
   return (
     <div>
       <PageHeader title="Entertainment check-in" context="Mark guests as checked in. A fee, if the activity has one, is charged now; you can change it for this guest." />
       <Toolbar>
+        <SearchBox value={params.get("q") ?? ""} onChange={(v) => setParam("q", v)} placeholder="Activity, group or guest" className="w-72" />
         <Select value={String(tripId)} onValueChange={(v) => setParams({ trip: v }, { replace: true })}>
           <SelectTrigger className="w-72" aria-label="Voyage"><SelectValue /></SelectTrigger>
           <SelectContent>{trips.map((t) => <SelectItem key={t.tripId} value={String(t.tripId)}>{t.tripName}, {date(tripSummary(t.tripId).startDate)}</SelectItem>)}</SelectContent>
         </Select>
-        <label className="flex items-center gap-2 text-base text-ink-2"><Switch checked={pendingOnly} onCheckedChange={(v) => { const n = new URLSearchParams(params); v ? n.set("pending", "1") : n.delete("pending"); setParams(n, { replace: true }); }} />Not checked in only</label>
+        <label className="flex items-center gap-2 text-base text-ink-2"><Switch checked={pendingOnly} onCheckedChange={(v) => setParam("pending", v ? "1" : "")} />Not checked in only</label>
       </Toolbar>
       {res.length === 0 ? <EmptyState title="No reservations on this voyage" body="Reservations made in a group’s Entertainment tab show up here for check-in." />
-        : pendingOnly && !res.some((r) => db.entReservationGuests.some((x) => x.reservationId === r.reservationId && !x.checkedInAt)) ? <EmptyState title="Everyone is checked in" body="Turn off the filter to see completed check-ins." /> : (
+        : visible.length === 0 ? (q
+          ? <EmptyState title="No matches" body="No activity, group or guest matches your search on this voyage." />
+          : <EmptyState title="Everyone is checked in" body="Turn off the filter to see completed check-ins." />) : (
         <div className="flex flex-col gap-4">
-          {res.map((r) => {
-            const e = db.entertainment.find((x) => x.entertainmentId === r.entertainmentId)!;
-            const g = db.guestGroups.find((x) => x.groupId === r.groupId)!;
-            const guests = db.entReservationGuests.filter((x) => x.reservationId === r.reservationId && (!pendingOnly || !x.checkedInAt));
-            if (!guests.length) return null;
+          {visible.map(({ r, e, g, guests }) => {
             return (
               <section key={r.reservationId} className="rounded-md border border-rule bg-surface">
                 <header className="flex items-baseline justify-between border-b border-rule px-5 py-3">

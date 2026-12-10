@@ -194,38 +194,66 @@ export function PackageMatrix({ tripId, members, value, onChange, readOnly }: { 
 
 // ================= Reservation form =================
 export interface ResDraft { entertainmentId: number; datetime?: string; passengerIds: number[] }
-export function ReservationForm({ tripId, members, onSubmit, submitLabel = "Add reservation" }: { tripId: number; members: number[]; onSubmit: (r: ResDraft) => void; submitLabel?: string }) {
+export function ReservationForm({ tripId, members, onSubmit, submitLabel = "Add reservation", reservedIds = [] }: { tripId: number; members: number[]; onSubmit: (r: ResDraft[]) => void; submitLabel?: string; reservedIds?: number[] }) {
   const [ent, setEnt] = React.useState("");
   const [when, setWhen] = React.useState("");
   const [who, setWho] = React.useState<number[]>([]);
   const [tried, setTried] = React.useState(false);
   const s = tripSummary(tripId);
-  const eligible = (pid: number) => (ent ? entertainmentEligible(pid, Number(ent), tripId) : null);
-  React.useEffect(() => { setWho(members.filter((m) => !eligible(m))); }, [ent, members.join(",")]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Only offer activities the group has not reserved yet, so neither the dropdown nor
+  // "Add all activities" can ever put a duplicate on the list.
+  const reserved = new Set(reservedIds);
+  const unreserved = db.entertainment.filter((x) => !reserved.has(x.entertainmentId));
+  const allReserved = unreserved.length === 0;
+  // A guest is blocked only once an activity is chosen, by that activity's minimum age.
+  const blocked = (pid: number) => (ent ? entertainmentEligible(pid, Number(ent), tripId) : null);
+  const selectable = members.filter((m) => !blocked(m));
+  React.useEffect(() => { setWho(selectable); }, [ent, members.join(","), reservedIds.join(",")]); // eslint-disable-line react-hooks/exhaustive-deps
   const whenErr = when && (when < (s.startDate ?? "") || when > (s.endDate ?? "9")) ? "Pick a time during the voyage." : undefined;
-  function submit() {
+  function addOne() {
     setTried(true);
     if (!ent || !who.length || whenErr) return;
-    onSubmit({ entertainmentId: Number(ent), datetime: when || undefined, passengerIds: who });
+    onSubmit([{ entertainmentId: Number(ent), datetime: when || undefined, passengerIds: who }]);
+    setEnt(""); setWhen(""); setTried(false);
+  }
+  function addAll() {
+    setTried(true);
+    if (!who.length) return;
+    // One reservation per not-yet-reserved activity, unscheduled, skipping any guest too young for it.
+    const drafts = unreserved
+      .map((x) => ({ entertainmentId: x.entertainmentId, passengerIds: who.filter((pid) => !entertainmentEligible(pid, x.entertainmentId, tripId)) }))
+      .filter((r) => r.passengerIds.length);
+    if (!drafts.length) return;
+    onSubmit(drafts);
     setEnt(""); setWhen(""); setTried(false);
   }
   const e = db.entertainment.find((x) => x.entertainmentId === Number(ent));
+  const allWho = selectable.length > 0 && selectable.every((m) => who.includes(m));
+  if (allReserved) return <p className="text-sm text-muted">Every activity is already reserved for this group.</p>;
   return (
-    <form noValidate onSubmit={(ev) => { ev.preventDefault(); submit(); }} className="flex flex-col gap-2">
+    <form noValidate onSubmit={(ev) => { ev.preventDefault(); addOne(); }} className="flex flex-col gap-2">
       <Field id="res-ent" label="Activity" error={tried && !ent ? "Choose an activity." : undefined}>
         <Select value={ent} onValueChange={setEnt}>
           <SelectTrigger id="res-ent"><SelectValue placeholder="Choose" /></SelectTrigger>
-          <SelectContent>{db.entertainment.map((x) => <SelectItem key={x.entertainmentId} value={String(x.entertainmentId)}>{x.entertainmentName}{x.feeUsd ? `, ${money(x.feeUsd)} at check-in` : ", included"}{x.minAge ? `, ${x.minAge}+` : ""}</SelectItem>)}</SelectContent>
+          <SelectContent>{unreserved.map((x) => <SelectItem key={x.entertainmentId} value={String(x.entertainmentId)}>{x.entertainmentName}{x.feeUsd ? `, ${money(x.feeUsd)} at check-in` : ", included"}{x.minAge ? `, ${x.minAge}+` : ""}</SelectItem>)}</SelectContent>
         </Select>
       </Field>
       <Field id="res-when" label="Date and time" optional helper={`During the voyage, ${dateRange(s.startDate, s.endDate)}. Leave empty if not scheduled.`} error={whenErr}>
         <Input type="datetime-local" value={when} min={s.startDate} max={s.endDate} onChange={(ev) => setWhen(ev.target.value)} className="tabular-nums" />
       </Field>
       <fieldset>
-        <legend className="mb-1 text-sm font-medium text-ink">Who is going</legend>
+        <div className="mb-1 flex items-center justify-between">
+          <legend className="text-sm font-medium text-ink">Who is going</legend>
+          {selectable.length > 1 ? (
+            <label className="flex cursor-pointer items-center gap-2 text-sm text-ink-2">
+              <Checkbox checked={allWho} onCheckedChange={(v) => setWho(v ? selectable : [])} />
+              Select all
+            </label>
+          ) : null}
+        </div>
         <div className="flex flex-col">
           {members.map((pid) => {
-            const why = eligible(pid); const l = paxLine(pid, tripId);
+            const why = blocked(pid); const l = paxLine(pid, tripId);
             return (
               <label key={pid} className={cn("flex min-h-10 items-center gap-3 text-base", why ? "cursor-not-allowed text-muted" : "cursor-pointer text-ink")}>
                 <Checkbox checked={who.includes(pid)} disabled={!!why} onCheckedChange={(v) => setWho((w) => (v ? [...w, pid] : w.filter((x) => x !== pid)))} />
@@ -234,9 +262,12 @@ export function ReservationForm({ tripId, members, onSubmit, submitLabel = "Add 
             );
           })}
         </div>
-        {tried && ent && !who.length ? <p className="text-xs text-danger">Choose at least one guest.</p> : null}
+        {tried && !who.length ? <p className="text-xs text-danger">Choose at least one guest.</p> : null}
       </fieldset>
-      <Button type="submit" variant="secondary" className="self-start">{submitLabel}</Button>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button type="submit" variant="secondary">{submitLabel}</Button>
+        <Button type="button" variant="ghost" onClick={addAll}>Add all activities</Button>
+      </div>
     </form>
   );
 }
