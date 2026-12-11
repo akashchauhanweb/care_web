@@ -55,12 +55,30 @@ export interface CatalogCabin {
   booked: boolean;
 }
 
+export interface CatalogPackage {
+  packageId: number;
+  packageName: string;
+  category: string;
+  pricingUnit: "PER_NIGHT" | "PER_TRIP";
+  priceUsd: number;
+  minAge: number | null;
+}
+
+export interface CatalogEntertainment {
+  entertainmentId: number;
+  entertainmentName: string;
+  feeUsd: number;
+  minAge: number | null;
+}
+
 export interface CatalogVoyageDetail {
   voyage: CatalogVoyage & { embarkCity: string; returnCity: string; decks: number[] };
   segments: CatalogSegment[];
   route: CatalogRouteStop[];
   roomTypes: CatalogRoomType[];
   cabins: CatalogCabin[];
+  packages: CatalogPackage[];
+  entertainment: CatalogEntertainment[];
 }
 
 /** Every voyage open for booking, soonest departure first. */

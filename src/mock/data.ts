@@ -207,7 +207,7 @@ export const guestGroups: T.GuestGroup[] = [
   { groupId: 2, tripId: 1, groupName: "Okafor and friends", groupType: "FRIENDS", status: "ACTIVE" },
   { groupId: 3, tripId: 1, groupName: "Chen", groupType: "COUPLE", status: "ACTIVE" },
   { groupId: 4, tripId: 1, groupName: "Rivera family", groupType: "FAMILY", status: "ACTIVE" },
-  { groupId: 5, tripId: 1, groupName: "Lindqvist", groupType: "SOLO", status: "CANCELLED", cancelledDate: "2026-11-28", cancelReason: "Travel dates changed" },
+  { groupId: 5, tripId: 1, groupName: "Lindqvist", groupType: "SOLO", status: "ACTIVE" },
   { groupId: 6, tripId: 3, groupName: "Nguyen family", groupType: "FAMILY", status: "ACTIVE" },
   { groupId: 7, tripId: 2, groupName: "Patel anniversary", groupType: "COUPLE", status: "ACTIVE" },
 ];
@@ -230,7 +230,7 @@ export const stateroomBookings: T.StateroomBooking[] = [
   { tripId: 1, stateroomId: cabin(1, "10001"), groupId: 3, bookingDate: "2026-11-20", status: "ACTIVE" },
   { tripId: 1, stateroomId: cabin(1, "9019"), groupId: 4, bookingDate: "2026-09-18", status: "ACTIVE" },
   { tripId: 1, stateroomId: cabin(1, "9020"), groupId: 4, bookingDate: "2026-09-18", status: "ACTIVE" },
-  { tripId: 1, stateroomId: cabin(1, "9031"), groupId: 5, bookingDate: "2026-11-01", status: "CANCELLED" },
+  { tripId: 1, stateroomId: cabin(1, "9031"), groupId: 5, bookingDate: "2026-11-01", status: "ACTIVE" },
   { tripId: 3, stateroomId: cabin(2, "9011"), groupId: 6, bookingDate: "2026-10-27", status: "ACTIVE" },
   { tripId: 2, stateroomId: cabin(1, "10005"), groupId: 7, bookingDate: "2026-12-01", status: "ACTIVE" },
 ];

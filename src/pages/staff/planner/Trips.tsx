@@ -23,7 +23,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { SortTh, Table, TBody, Td, Th, THead, Tr } from "@/components/ui/table";
 import { Tag, type Tone } from "@/components/ui/misc";
 
-export const STATUS_TONE: Record<TripStatus, Tone> = { DRAFT: "neutral", ON_SALE: "info", DEPARTED: "navy", COMPLETED: "success", CANCELLED: "danger" };
+export const STATUS_TONE: Record<TripStatus, Tone> = { DRAFT: "neutral", ON_SALE: "info" };
 export const statusLabel = (s: TripStatus) => (s === "ON_SALE" ? "On sale" : titleCase(s));
 
 export function tripStats(t: Trip) {

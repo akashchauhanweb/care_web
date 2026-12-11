@@ -294,9 +294,9 @@ function DataSection() {
           <THead><tr><Th>Group</Th><Th>Status</Th><Th align="right">Guests</Th><Th align="right">Charges</Th><Th align="right">Paid</Th><SortTh align="right" dir={sort} onSort={() => setSort(sort === "asc" ? "desc" : "asc")}>Balance</SortTh></tr></THead>
           <TBody>
             {rows.map(({ g, s, members }) => (
-              <Tr key={g.groupId} selected={sel === g.groupId} muted={g.status === "CANCELLED"} onClick={() => setSel(g.groupId)} className="cursor-pointer">
+              <Tr key={g.groupId} selected={sel === g.groupId} onClick={() => setSel(g.groupId)} className="cursor-pointer">
                 <Td className="font-medium">{g.groupName}</Td>
-                <Td className="keep">{g.status === "CANCELLED" ? <Tag tone="danger">Cancelled</Tag> : s.balance > 0 ? <Tag tone="warning">Balance due</Tag> : <Tag tone="success">Paid</Tag>}</Td>
+                <Td className="keep">{s.balance > 0 ? <Tag tone="warning">Balance due</Tag> : <Tag tone="success">Paid</Tag>}</Td>
                 <Td align="right">{members}</Td>
                 <Td align="right"><Money value={s.charges} /></Td>
                 <Td align="right"><Money value={s.paid} /></Td>

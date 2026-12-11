@@ -9,8 +9,11 @@ export type PricingUnit = "PER_NIGHT" | "PER_TRIP";
 export type RestaurantCategory = "BUFFET" | "SPECIALTY" | "CAFE" | "BAR";
 export type PaymentMethod = "CASH" | "CREDIT" | "DEBIT" | "WALLET";
 export type Gender = "MALE" | "FEMALE" | "OTHER";
-export type TripStatus = "DRAFT" | "ON_SALE" | "DEPARTED" | "COMPLETED" | "CANCELLED"; // UI assumption
-export type RecordStatus = "ACTIVE" | "CANCELLED"; // UI assumption
+// Only these states are reachable: trip status is derived as DRAFT/ON_SALE (api/snapshot.ts),
+// and groups/bookings are always ACTIVE (Part 1 has no cancel column or endpoint). Payment
+// *requests* can be cancelled — that's RequestStatus in api/wallet.ts, a separate type.
+export type TripStatus = "DRAFT" | "ON_SALE";
+export type RecordStatus = "ACTIVE";
 
 export interface Ship { shipId: number; shipName: string; isLocked: boolean }
 export interface Port {
@@ -48,7 +51,7 @@ export interface TripSegment {
 }
 export interface GuestGroup {
   groupId: number; tripId: number; groupName: string; groupType?: string;
-  status: RecordStatus; cancelledDate?: string; cancelReason?: string; // UI assumption
+  status: RecordStatus; // always ACTIVE (no cancel in Part 1)
 }
 export interface GroupMember { groupId: number; passengerId: number; isLead: boolean }
 export interface TripStateroom { tripId: number; stateroomId: number; pricePerNightUsd: number; extraPricePerPaxNight?: number }

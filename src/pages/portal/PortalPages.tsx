@@ -57,10 +57,15 @@ function PortalHeader({ title, context, actions }: { title: string; context?: Re
 
 /** Every portal page needs a voyage. While it loads we show a spinner; a guest with no booking sees the empty state. */
 function WithVoyage({ children }: { children: (v: VoyageDetail) => React.ReactNode }) {
-  const { summary, detail, loading, error, reload } = usePortalVoyage();
+  const { summary, detail, loading, error, reload, mode } = usePortalVoyage();
   if (!detail && loading) return <PortalLoading />;
   if (!detail && error) return <ErrorState title="Couldn’t load your voyage" body={error} onRetry={reload} />;
-  if (!summary || !detail) return <EmptyState title="No voyages yet" body="Browse our voyages, pick your cabin and book it yourself — it only takes a minute." action={<Button asChild size="sm" variant="primary"><Link to="/portal/explore">Browse voyages</Link></Button>} />;
+  if (!summary || !detail) {
+    const browse = <Button asChild size="sm" variant="primary"><Link to="/voyages">Browse voyages</Link></Button>;
+    return mode === "past"
+      ? <EmptyState title="No past voyages" body="Voyages you have sailed with us will appear here once they have ended." action={browse} />
+      : <EmptyState title="No upcoming voyages" body="Browse our voyages, pick your cabin and book it yourself. It only takes a minute." action={browse} />;
+  }
   return <>{children(detail)}</>;
 }
 

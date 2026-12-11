@@ -4,8 +4,12 @@
 
 @keyframes care-fade-in { from { opacity: 0 } to { opacity: 1 } }
 @keyframes care-fade-out { from { opacity: 1 } to { opacity: 0 } }
-@keyframes care-dialog-in { from { opacity: 0; transform: translate(-50%, -48%) scale(0.96) } to { opacity: 1; transform: translate(-50%, -50%) scale(1) } }
-@keyframes care-dialog-out { from { opacity: 1; transform: translate(-50%, -50%) scale(1) } to { opacity: 0; transform: translate(-50%, -49%) scale(0.98) } }
+/* The dialog is centered by Tailwind's -translate-x/y-1/2 utilities, which compile to the CSS
+ * `translate:` property. These keyframes must therefore animate only `transform` (opacity + scale)
+ * — a translate() here would compose with that `translate:` and double the offset, so the dialog
+ * would open up-and-left and snap to center when the animation ended. */
+@keyframes care-dialog-in { from { opacity: 0; transform: scale(0.96) } to { opacity: 1; transform: scale(1) } }
+@keyframes care-dialog-out { from { opacity: 1; transform: scale(1) } to { opacity: 0; transform: scale(0.98) } }
 @keyframes care-sheet-in { from { transform: translateX(100%) } to { transform: translateX(0) } }
 @keyframes care-sheet-out { from { transform: translateX(0) } to { transform: translateX(100%) } }
 @keyframes care-pop-in { from { opacity: 0; transform: translateY(4px) } to { opacity: 1; transform: translateY(0) } }

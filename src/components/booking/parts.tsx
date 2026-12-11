@@ -302,7 +302,6 @@ export function StatementView({ groupId, printable }: { groupId: number; printab
       </header>
       {/* Labels are laid out for the screen width, so the route is left off the printed page */}
       <div className="mt-6 print:hidden"><RouteLine stops={routeFromTrip(trip.tripId)} variant="card" draw={false} /></div>
-      {g.status === "CANCELLED" ? <p className="mt-6 rounded-sm bg-danger-soft px-4 py-2.5 text-base text-ink">Cancelled on {date(g.cancelledDate)}. {g.cancelReason}</p> : null}
       {kinds.map((k) => (
         <section key={k} className="mt-8 break-inside-avoid">
           <h3 className="mb-2 text-base font-medium text-ink">{KIND_LABEL[k]}</h3>

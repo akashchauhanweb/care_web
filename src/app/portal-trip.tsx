@@ -119,6 +119,6 @@ export function usePortalVoyages() {
 
 /** The chosen voyage's full detail + its load state, for the portal pages. */
 export function usePortalVoyage() {
-  const { current, detail, detailLoading, loading, error, reload } = useCtx();
-  return { summary: current, detail, loading: loading || detailLoading, error, reload };
+  const { current, detail, detailLoading, loading, error, reload, mode } = useCtx();
+  return { summary: current, detail, loading: loading || detailLoading, error, reload, mode };
 }

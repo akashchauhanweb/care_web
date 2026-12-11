@@ -44,6 +44,14 @@ async function request<T>(method: Method, path: string, body?: unknown): Promise
 
   if (res.status === 204) return undefined as T;
 
+  // A 401 on a request we DID authenticate means the token expired or was revoked mid-session
+  // (not a sign-in failure — those come from /auth/* with no token yet). Clear it and bounce to
+  // the login screen so a long session doesn't get stuck showing errors on every call.
+  if (res.status === 401 && token && !path.startsWith("/auth/")) {
+    setToken(null);
+    if (!location.hash.startsWith("#/login")) location.hash = "#/login";
+  }
+
   let data: unknown = null;
   const text = await res.text();
   if (text) { try { data = JSON.parse(text); } catch { data = text; } }

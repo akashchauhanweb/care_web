@@ -147,11 +147,11 @@ export function GroupsPage() {
   useDb();
   const nav = useNavigate();
   const [params, setParams] = useSearchParams();
-  const q = params.get("q") ?? "", tripF = params.get("trip") ?? "ALL", statusF = params.get("status") ?? "ACTIVE", balF = params.get("balance") ?? "all";
+  const q = params.get("q") ?? "", tripF = params.get("trip") ?? "ALL", balF = params.get("balance") ?? "all";
   const set = (k: string, v: string, def: string) => { const n = new URLSearchParams(params); if (v && v !== def) n.set(k, v); else n.delete(k); setParams(n, { replace: true }); };
   const sort = useSort<"name" | "balance" | "trip">("trip");
   const rows = sort.sort(db.guestGroups.map((g) => ({ g, st: groupStatement(g.groupId), lead: db.groupMembers.find((m) => m.groupId === g.groupId && m.isLead) }))
-    .filter(({ g, st }) => (tripF === "ALL" || g.tripId === Number(tripF)) && (statusF === "ALL" || g.status === statusF) && (balF === "all" || st.balance > 0) &&
+    .filter(({ g, st }) => (tripF === "ALL" || g.tripId === Number(tripF)) && (balF === "all" || st.balance > 0) &&
       (!q || `${g.groupName} ${db.groupMembers.filter((m) => m.groupId === g.groupId).map((m) => paxLine(m.passengerId).name).join(" ")}`.toLowerCase().includes(q.toLowerCase()))),
   (r, k) => (k === "name" ? r.g.groupName : k === "balance" ? r.st.balance : tripSummary(r.g.tripId).startDate ?? ""));
   const paged = usePaged(rows);
@@ -164,10 +164,6 @@ export function GroupsPage() {
           <SelectTrigger className="w-56" aria-label="Trip"><SelectValue /></SelectTrigger>
           <SelectContent><SelectItem value="ALL">All trips</SelectItem>{db.trips.map((t) => <SelectItem key={t.tripId} value={String(t.tripId)}>{t.tripName}</SelectItem>)}</SelectContent>
         </Select>
-        <Select value={statusF} onValueChange={(v) => set("status", v, "ACTIVE")}>
-          <SelectTrigger className="w-40" aria-label="Status"><SelectValue /></SelectTrigger>
-          <SelectContent><SelectItem value="ACTIVE">Active</SelectItem><SelectItem value="CANCELLED">Cancelled</SelectItem><SelectItem value="ALL">All</SelectItem></SelectContent>
-        </Select>
         <label className="flex items-center gap-2 text-base text-ink-2"><Switch checked={balF === "due"} onCheckedChange={(v) => set("balance", v ? "due" : "all", "all")} />Balance due only</label>
       </Toolbar>
       {rows.length === 0 ? <EmptyState title="No groups match" body="Change the filters, or start a new booking." action={<Button asChild size="sm" variant="primary"><Link to="/staff/bookings/new">New booking</Link></Button>} /> : (
@@ -176,14 +172,14 @@ export function GroupsPage() {
             <THead><tr><SortTh dir={sort.dirFor("name")} onSort={() => sort.toggle("name")}>Group</SortTh><SortTh dir={sort.dirFor("trip")} onSort={() => sort.toggle("trip")}>Voyage</SortTh><Th>Lead</Th><Th align="right">Guests</Th><Th align="right">Cabins</Th><SortTh align="right" dir={sort.dirFor("balance")} onSort={() => sort.toggle("balance")}>Balance</SortTh><Th>Status</Th></tr></THead>
             <TBody>
               {paged.slice.map(({ g, st, lead }) => (
-                <Tr key={g.groupId} muted={g.status === "CANCELLED"} className="cursor-pointer" onClick={() => nav(`/staff/groups/${g.groupId}`)}>
+                <Tr key={g.groupId} className="cursor-pointer" onClick={() => nav(`/staff/groups/${g.groupId}`)}>
                   <Td><RowAction to={`/staff/groups/${g.groupId}`}>{g.groupName}</RowAction></Td>
                   <Td>{db.trips.find((t) => t.tripId === g.tripId)?.tripName}<span className="block text-sm text-muted">{date(tripSummary(g.tripId).startDate)}</span></Td>
                   <Td>{lead ? paxLine(lead.passengerId).name : <span className="text-muted">None</span>}</Td>
                   <Td align="right">{db.groupMembers.filter((m) => m.groupId === g.groupId).length}</Td>
                   <Td align="right">{db.stateroomBookings.filter((b) => b.groupId === g.groupId && b.status === "ACTIVE").length}</Td>
                   <Td align="right" className="font-medium">{st.balance < 0 ? `${money(-st.balance)} credit` : money(st.balance)}</Td>
-                  <Td className="keep">{g.status === "CANCELLED" ? <Tag tone="danger">Cancelled</Tag> : st.balance > 0 ? <Tag tone="warning">Balance due</Tag> : st.balance < 0 ? <Tag tone="info">Credit due</Tag> : <Tag tone="success">Paid</Tag>}</Td>
+                  <Td className="keep">{st.balance > 0 ? <Tag tone="warning">Balance due</Tag> : st.balance < 0 ? <Tag tone="info">Credit due</Tag> : <Tag tone="success">Paid</Tag>}</Td>
                 </Tr>
               ))}
             </TBody>

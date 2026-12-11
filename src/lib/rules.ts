@@ -31,7 +31,7 @@ export function bedsAvailable(tripId: number, stateroomId: number, passengerIds:
 export function noShipOverlap(shipId: number, segs: TripSegment[], exceptTripId?: number): RuleResult {
   const a = summarizeSegments(segs);
   if (!a.startDate || !a.endDate) return null;
-  for (const t of db.trips.filter((t) => t.shipId === shipId && t.tripId !== exceptTripId && t.status !== "CANCELLED")) {
+  for (const t of db.trips.filter((t) => t.shipId === shipId && t.tripId !== exceptTripId)) {
     const b = tripSummary(t.tripId);
     if (b.startDate && b.endDate && a.startDate < b.endDate && b.startDate < a.endDate) {
       return `This ship is already sailing ${t.tripName} during these dates. Pick other dates or another ship.`;

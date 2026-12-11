@@ -23,15 +23,17 @@ a deployed build points it at the API Gateway URL. Desktop, light mode.
 
 ## Demo accounts
 
-The sign-in page has a **Demo accounts** panel that one-click-fills the form.
+The sign-in page has a **Demo accounts** panel that one-click-fills both the
+username and password, so the credentials aren't listed here (they aren't kept in
+source — they're seeded by `care_backend/scripts/seed_demo_accounts.py`).
 
-| Account | Password | Role / notes |
-|---|---|---|
-| `admin@care.test` | `Admin#12345` | Admin — everything |
-| `yun.agent` | `Admin#123456` | Staff — trips and bookings |
-| `agent1@care.test` | `Agent#123456` | Booking agent — bookings only |
-| `ben.okafor43@example.com` | `19121963` | Passenger — CARE Aurora booking |
-| `marina.delgado0@example.com` | `25091988` | Passenger — first sign-in (must set a password) |
+| Account | Role / notes |
+|---|---|
+| `admin@care.test` | Admin — everything |
+| `yun.agent` | Staff — trips and bookings |
+| `agent1@care.test` | Booking agent — bookings only |
+| `ben.okafor43@example.com` | Passenger — CARE Aurora booking |
+| `marina.delgado0@example.com` | Passenger — first sign-in (must set a password) |
 
 ## How it's wired
 
